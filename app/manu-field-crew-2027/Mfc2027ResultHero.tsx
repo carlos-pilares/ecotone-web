@@ -1,7 +1,7 @@
 import { MCV_HERO_IMAGES } from '../manu-conservation-volunteer/manu-volunteer-images'
 import { WonderResponsiveImage } from '../wonder-beyond-the-wonder/WonderResponsiveImage'
 
-import { MFC2027_PRICE_DISPLAY } from './mfc2027-campaign'
+import { MFC2027_PRICE_FROM_DISPLAY } from './mfc2027-campaign'
 
 export function Mfc2027ResultHero() {
   return (
@@ -42,7 +42,7 @@ export function Mfc2027ResultHero() {
                 <p className="mfc2027-result-hero-details">
                   4 weeks · Manu Learning Centre · Fixed 2027 departures
                 </p>
-                <p className="mfc2027-result-hero-price">{MFC2027_PRICE_DISPLAY}</p>
+                <p className="mfc2027-result-hero-price">{MFC2027_PRICE_FROM_DISPLAY}</p>
               </div>
             </div>
           </div>

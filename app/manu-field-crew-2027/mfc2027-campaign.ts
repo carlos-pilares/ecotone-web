@@ -38,10 +38,6 @@ export const MFC2027_EXPLORE_CV_SUPPORT =
   'Looking for another programme length or a different volunteer format?'
 export const MFC2027_EXPLORE_CV_SUPPORT_SHORT = 'For other durations and programme options.'
 
-/** Product clarity line for the 4-week campaign. */
-export const MFC2027_PRODUCT_CLARITY =
-  '4 weeks · Manu Learning Centre · 2027 fixed departures'
-
 export const MFC2027_LANDING_PATH = '/manu-field-crew-2027'
 export const MFC2027_RESULT_PATH = '/manu-field-crew-2027/result'
 
@@ -64,6 +60,15 @@ export const MFC2027_BASE_PRICE = 2600
 /** Display / Raw_Leads PRICE — base price only. */
 export const MFC2027_PRICE_DISPLAY = 'US$2,600'
 export const MFC2027_PRICE_SHEET = 'US$2,600'
+
+/** Public-facing price line for hero / result (expectation-setting). */
+export const MFC2027_PRICE_FROM_DISPLAY = `From ${MFC2027_PRICE_DISPLAY}`
+
+/**
+ * Hero product-clarity meta (duration · price · location).
+ * Departure framing stays in the hero lead + status line.
+ */
+export const MFC2027_PRODUCT_CLARITY = `${MFC2027_DURATION_LABEL} · ${MFC2027_PRICE_FROM_DISPLAY} · Manu Learning Centre`
 
 export type Mfc2027Departure = {
   key: string

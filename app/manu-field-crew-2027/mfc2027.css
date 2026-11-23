@@ -101,12 +101,26 @@
 
 .mfc2027-hero-lower p.mfc2027-product-clarity {
   margin: 0;
+  max-width: 32rem;
   font-family: var(--mcv-font);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem; /* 15px — readable programme facts */
   font-weight: 600;
-  letter-spacing: 0.04em;
-  line-height: 1.4;
-  color: rgba(236, 229, 213, 0.88);
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  color: rgba(236, 229, 213, 0.9);
+}
+
+/* Price is secondary to title/CTA, but must be unmistakable for expectation-setting */
+.mfc2027-hero-lower .mfc2027-product-clarity-price {
+  font-size: 1.125rem; /* 18px */
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: rgb(236, 229, 213);
+}
+
+.mfc2027-hero-lower .mfc2027-product-clarity-sep {
+  color: rgba(236, 229, 213, 0.55);
+  font-weight: 500;
 }
 
 .mfc2027-hero-lower p.mfc2027-hero-secondary {
@@ -172,6 +186,15 @@
 
   .mfc2027-hero-action-primary {
     gap: 1rem; /* 16px meta → CTA */
+  }
+
+  .mfc2027-hero-lower p.mfc2027-product-clarity {
+    max-width: none;
+    font-size: 0.9375rem;
+  }
+
+  .mfc2027-hero-lower .mfc2027-product-clarity-price {
+    font-size: 1.0625rem; /* 17px mobile — clear without competing with title */
   }
 
   .mfc2027-hero-lower p.mfc2027-hero-secondary {
@@ -557,13 +580,15 @@
   color: rgba(236, 229, 213, 0.82);
 }
 
+/* Match landing hero price treatment — clear “From US$…” expectation line */
 .mfc2027-result-hero-price {
   margin: 0;
   font-family: var(--mcv-font);
-  font-size: clamp(0.9375rem, 1.8vw, 1.0625rem);
-  font-weight: 500;
+  font-size: 1.125rem;
+  font-weight: 700;
   letter-spacing: 0.01em;
-  color: rgba(236, 229, 213, 0.72);
+  line-height: 1.35;
+  color: rgb(236, 229, 213);
 }
 
 @media (min-width: 768px) {
@@ -627,6 +652,10 @@
 
   .mfc2027-result-hero-meta {
     margin-top: 1.1rem;
+  }
+
+  .mfc2027-result-hero-price {
+    font-size: 1.0625rem;
   }
 
   .mfc2027-modal-context {

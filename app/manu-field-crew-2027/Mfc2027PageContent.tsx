@@ -36,7 +36,8 @@ import {
   MFC2027_EXPLORE_CV_LABEL,
   MFC2027_EXPLORE_CV_SUPPORT_SHORT,
   MFC2027_FULL_PROGRAMME_PATH,
-  MFC2027_PRODUCT_CLARITY,
+  MFC2027_LOCATION,
+  MFC2027_PRICE_FROM_DISPLAY,
 } from './mfc2027-campaign'
 
 export type Mfc2027PartnersBandData = {
@@ -196,7 +197,17 @@ function Mfc2027PageInner({ partnersBand }: { partnersBand: Mfc2027PartnersBandD
               {/* Explicit action stack: meta → primary CTA → secondary programme option */}
               <div className="mcv-hero-action mfc2027-hero-action">
                 <div className="mfc2027-hero-action-primary">
-                  <p className="mfc2027-product-clarity">{MFC2027_PRODUCT_CLARITY}</p>
+                  <p className="mfc2027-product-clarity">
+                    <span>{MFC2027_DURATION_LABEL}</span>
+                    <span className="mfc2027-product-clarity-sep" aria-hidden>
+                      {' · '}
+                    </span>
+                    <span className="mfc2027-product-clarity-price">{MFC2027_PRICE_FROM_DISPLAY}</span>
+                    <span className="mfc2027-product-clarity-sep" aria-hidden>
+                      {' · '}
+                    </span>
+                    <span>{MFC2027_LOCATION}</span>
+                  </p>
                   <Mfc2027CtaLink
                     className="mcv-hero-cta"
                     variant="prominent"
