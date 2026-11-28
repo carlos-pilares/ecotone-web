@@ -159,6 +159,15 @@ export const structure = (S) =>
                     .title('Landings: hero, SEO, orden de módulos, curación'),
                 ),
               S.listItem()
+                .title('Experience Detail Pages')
+                .icon(DocumentTextIcon)
+                .id('experienceDetailPages')
+                .child(
+                  S.documentTypeList('experienceDetailPage')
+                    .id('experienceDetailPageList')
+                    .title('Detailed itinerary pages (composition)'),
+                ),
+              S.listItem()
                 .title('Journal')
                 .icon(BookIcon)
                 .id('journalInPages')

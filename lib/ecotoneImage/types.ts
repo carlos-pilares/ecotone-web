@@ -1,7 +1,7 @@
 import type { SanityImageSource } from '@sanity/image-url'
 
 /** Delivery roles — layout-driven, not page-specific. */
-export type EcotoneImageRole = 'hero' | 'editorial' | 'portrait' | 'card'
+export type EcotoneImageRole = 'hero' | 'editorial' | 'portrait' | 'card' | 'detailPanel'
 
 /** Global CDN width ladder (px). Filtered per image against master width. */
 export const ECOTONE_IMAGE_WIDTH_LADDER = [

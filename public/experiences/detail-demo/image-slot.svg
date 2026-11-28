@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-label="Image slot placeholder">
+  <rect width="1600" height="1000" fill="#EDE7DA"/>
+  <rect x="40" y="40" width="1520" height="920" fill="none" stroke="#D8CFBF" stroke-width="2" stroke-dasharray="10 8"/>
+  <text x="800" y="490" text-anchor="middle" fill="#A59880" font-family="system-ui, sans-serif" font-size="28" font-weight="500">Image slot</text>
+  <text x="800" y="535" text-anchor="middle" fill="#A59880" font-family="system-ui, sans-serif" font-size="18">Photography brief in caption</text>
+</svg>
