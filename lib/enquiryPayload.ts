@@ -1,4 +1,5 @@
 import type { ExperienceBookingSummary } from '@/components/booking/types'
+import { parsePhoneFieldsFromPayload } from '@/lib/phone'
 
 /** General “Plan journey” modal — email channel submission. */
 export type PlanJourneyEnquiryPayload = {
@@ -39,7 +40,7 @@ export type WonderBeyondEnquiryPayload = {
   email: string
   phoneCountryCode: string
   phone: string
-  /** Normalized display phone (`+[code] [number]`) or `Not provided`. */
+  /** E.164 phone (`+51999888777`) or `Not provided`. */
   fullPhone: string
   travelTiming: string
   groupSize: string
@@ -135,24 +136,18 @@ function parseExperienceSummary(sum: unknown): ExperienceBookingSummary | null {
   return out
 }
 
-/** Display phone as `+[code] [number]`, or `Not provided` when empty. */
+/**
+ * Normalize phone for payload / notes.
+ * Returns E.164 when the number is valid, otherwise `Not provided`.
+ * Invalid numbers must be rejected by `parseEnquiryPayload` before CRM write.
+ */
 export function formatWonderBeyondPhoneDisplay(
   phoneCountryCode: string,
   phone: string,
 ): string {
-  const digits = phone.trim().replace(/^\+/, '').replace(/\s+/g, ' ').trim()
-  if (!digits) return 'Not provided'
-
-  const countryCode = phoneCountryCode.trim().replace(/\s+/g, '')
-  if (!countryCode) {
-    return digits.startsWith('+') ? digits : `+${digits}`
-  }
-
-  const normalizedCode = countryCode.startsWith('+') ? countryCode : `+${countryCode}`
-  const prefix = normalizedCode.replace('+', '')
-  const cleaned = digits.startsWith(prefix) ? digits.slice(prefix.length).trim() : digits
-  const number = cleaned || digits
-  return `${normalizedCode} ${number}`.replace(/\s+/g, ' ').trim()
+  const result = parsePhoneFieldsFromPayload({ phoneCountryCode, phone })
+  if (!result.ok) return 'Not provided'
+  return result.fields.fullPhone
 }
 
 export function buildWonderBeyondSheetNotes(payload: WonderBeyondEnquiryPayload): string {
@@ -237,9 +232,11 @@ export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
     const groupSize = asTrimmedString(input.groupSize)
     if (!fullName || !email || !travelTiming || !groupSize) return null
 
-    const phoneCountryCode = asTrimmedString(input.phoneCountryCode)
-    const phone = asTrimmedString(input.phone).replace(/[^\d\s]/g, '').replace(/\s+/g, ' ').trim()
-    const fullPhone = formatWonderBeyondPhoneDisplay(phoneCountryCode, phone)
+    const phoneFields = parsePhoneFieldsFromPayload({
+      phoneCountryCode: input.phoneCountryCode,
+      phone: input.phone,
+    })
+    if (!phoneFields.ok) return null
 
     return {
       kind: 'wonder_beyond_the_wonder',
@@ -247,9 +244,9 @@ export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
       flowLabel: 'Wonder Beyond the Wonder',
       fullName,
       email,
-      phoneCountryCode,
-      phone,
-      fullPhone,
+      phoneCountryCode: phoneFields.fields.phoneCountryCode,
+      phone: phoneFields.fields.phone,
+      fullPhone: phoneFields.fields.fullPhone,
       travelTiming,
       groupSize,
       interest: asTrimmedString(input.interest),
@@ -276,9 +273,11 @@ export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
     const groupSize = asTrimmedString(input.groupSize)
     if (!fullName || !email || !travelTiming || !groupSize) return null
 
-    const phoneCountryCode = asTrimmedString(input.phoneCountryCode)
-    const phone = asTrimmedString(input.phone).replace(/[^\d\s]/g, '').replace(/\s+/g, ' ').trim()
-    const fullPhone = formatWonderBeyondPhoneDisplay(phoneCountryCode, phone)
+    const phoneFields = parsePhoneFieldsFromPayload({
+      phoneCountryCode: input.phoneCountryCode,
+      phone: input.phone,
+    })
+    if (!phoneFields.ok) return null
 
     const basePrice = Number(input.basePrice)
     const discountPercent = Number(input.discountPercent)
@@ -303,9 +302,9 @@ export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
       flowLabel: 'Manu Conservation Volunteer',
       fullName,
       email,
-      phoneCountryCode,
-      phone,
-      fullPhone,
+      phoneCountryCode: phoneFields.fields.phoneCountryCode,
+      phone: phoneFields.fields.phone,
+      fullPhone: phoneFields.fields.fullPhone,
       travelTiming,
       groupSize,
       contactChannel: 'form',

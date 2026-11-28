@@ -1,8 +1,17 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
+import {
+  PhoneInput,
+  PHONE_INPUT_CLASS_PRESETS,
+} from '@/components/phone/PhoneInput'
 import type { WonderBeyondEnquiryPayload } from '@/lib/enquiryPayload'
+import {
+  suggestCountryFromBrowser,
+  validateAndBuildPhonePayload,
+  validatePhone,
+} from '@/lib/phone'
 import { submitEnquiry } from '@/lib/submitEnquiry'
 import {
   readWbtwCampaignQueryParams,
@@ -43,31 +52,6 @@ const INTEREST_OPTIONS = [
   'Not sure yet',
 ] as const
 
-const COUNTRY_DIAL_OPTIONS = [
-  { id: 'PE', code: '+51', flag: '🇵🇪', name: 'Peru' },
-  { id: 'US', code: '+1', flag: '🇺🇸', name: 'United States' },
-  { id: 'CA', code: '+1', flag: '🇨🇦', name: 'Canada' },
-  { id: 'GB', code: '+44', flag: '🇬🇧', name: 'United Kingdom' },
-  { id: 'FR', code: '+33', flag: '🇫🇷', name: 'France' },
-  { id: 'ES', code: '+34', flag: '🇪🇸', name: 'Spain' },
-  { id: 'DE', code: '+49', flag: '🇩🇪', name: 'Germany' },
-  { id: 'CH', code: '+41', flag: '🇨🇭', name: 'Switzerland' },
-  { id: 'IT', code: '+39', flag: '🇮🇹', name: 'Italy' },
-  { id: 'NL', code: '+31', flag: '🇳🇱', name: 'Netherlands' },
-  { id: 'BE', code: '+32', flag: '🇧🇪', name: 'Belgium' },
-  { id: 'MX', code: '+52', flag: '🇲🇽', name: 'Mexico' },
-  { id: 'AR', code: '+54', flag: '🇦🇷', name: 'Argentina' },
-  { id: 'BR', code: '+55', flag: '🇧🇷', name: 'Brazil' },
-  { id: 'CL', code: '+56', flag: '🇨🇱', name: 'Chile' },
-  { id: 'CO', code: '+57', flag: '🇨🇴', name: 'Colombia' },
-  { id: 'AU', code: '+61', flag: '🇦🇺', name: 'Australia' },
-  { id: 'JP', code: '+81', flag: '🇯🇵', name: 'Japan' },
-  { id: 'CN', code: '+86', flag: '🇨🇳', name: 'China' },
-  { id: 'OTHER', code: '', flag: '', name: 'Other / custom code' },
-] as const
-
-type CountryDialOption = (typeof COUNTRY_DIAL_OPTIONS)[number]
-
 type FormState = {
   fullName: string
   email: string
@@ -81,15 +65,17 @@ type FormState = {
 
 type FieldErrors = Partial<Record<keyof FormState, string>>
 
-const EMPTY_FORM: FormState = {
-  fullName: '',
-  email: '',
-  countryId: 'PE',
-  customCode: '',
-  phone: '',
-  travelTiming: '',
-  travellers: '',
-  interest: '',
+function createEmptyForm(): FormState {
+  return {
+    fullName: '',
+    email: '',
+    countryId: suggestCountryFromBrowser() ?? '',
+    customCode: '',
+    phone: '',
+    travelTiming: '',
+    travellers: '',
+    interest: '',
+  }
 }
 
 const SAVE_ERROR_MESSAGE =
@@ -99,49 +85,19 @@ function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
-function normalizeDialCode(raw: string): string {
-  const trimmed = raw.trim().replace(/\s+/g, '')
-  if (!trimmed) return ''
-  const digits = trimmed.replace(/^\+/, '').replace(/[^\d]/g, '')
-  return digits ? `+${digits}` : ''
-}
-
-function dialCodeForForm(form: Pick<FormState, 'countryId' | 'customCode'>): string {
-  if (form.countryId === 'OTHER') {
-    return normalizeDialCode(form.customCode)
-  }
-  return COUNTRY_DIAL_OPTIONS.find((item) => item.id === form.countryId)?.code ?? '+51'
-}
-
-/** Keep only digits and spaces in the local phone input. */
-function sanitizePhoneInput(raw: string): string {
-  return raw.replace(/[^\d\s]/g, '').replace(/\s+/g, ' ')
-}
-
-function countPhoneDigits(phone: string): number {
-  return phone.replace(/\D/g, '').length
-}
-
-function formatPhoneForMessage(form: Pick<FormState, 'countryId' | 'customCode' | 'phone'>): string {
-  const countryCode = dialCodeForForm(form)
-  const digits = form.phone.trim().replace(/\s+/g, ' ').trim()
-  if (!digits) return 'Not provided'
-  if (!countryCode) {
-    return digits.startsWith('+') ? digits : `+${digits}`
-  }
-  // Avoid duplicating the dial code if the user typed it into the number field.
-  const prefix = countryCode.replace('+', '')
-  const cleaned = digits.startsWith(prefix) ? digits.slice(prefix.length).trim() : digits
-  const number = cleaned || digits
-  return `${countryCode} ${number}`.replace(/\s+/g, ' ').trim()
-}
-
 function buildLeadPayload(
   form: FormState,
   contactChannel: WonderBeyondEnquiryPayload['contactChannel'],
 ): WonderBeyondEnquiryPayload {
-  const phone = sanitizePhoneInput(form.phone).trim()
-  const phoneCountryCode = dialCodeForForm(form)
+  const phoneResult = validateAndBuildPhonePayload({
+    countryId: form.countryId,
+    customCode: form.customCode,
+    phone: form.phone,
+  })
+  if (!phoneResult.ok) {
+    throw new Error('Invalid phone payload')
+  }
+  const { phoneCountryCode, phone, fullPhone } = phoneResult.fields
   const campaign = readWbtwCampaignQueryParams()
   return {
     kind: 'wonder_beyond_the_wonder',
@@ -151,7 +107,7 @@ function buildLeadPayload(
     email: form.email.trim(),
     phoneCountryCode,
     phone,
-    fullPhone: formatPhoneForMessage({ ...form, phone }),
+    fullPhone,
     travelTiming: form.travelTiming,
     groupSize: form.travellers,
     interest: form.interest.trim(),
@@ -187,6 +143,16 @@ function classifyValidationErrors(errors: FieldErrors): {
   }
 }
 
+function phoneDisplayForMessage(form: FormState): string {
+  const phoneResult = validateAndBuildPhonePayload({
+    countryId: form.countryId,
+    customCode: form.customCode,
+    phone: form.phone,
+  })
+  if (!phoneResult.ok || !phoneResult.fields.phone) return 'Not provided'
+  return phoneResult.fields.fullPhone
+}
+
 function buildWhatsAppMessage(form: FormState): string {
   const interest = form.interest.trim() || 'Not sure yet'
 
@@ -197,7 +163,7 @@ function buildWhatsAppMessage(form: FormState): string {
     '',
     `Name: ${form.fullName.trim()}`,
     `Email: ${form.email.trim()}`,
-    `WhatsApp / phone: ${formatPhoneForMessage(form)}`,
+    `WhatsApp / phone: ${phoneDisplayForMessage(form)}`,
     `Travel timing: ${form.travelTiming}`,
     `Number of travellers: ${form.travellers}`,
     `Interest: ${interest}`,
@@ -217,10 +183,12 @@ function validateForm(form: FormState): FieldErrors {
   else if (!isValidEmail(form.email.trim())) errors.email = 'Enter a valid email'
   if (!form.travelTiming) errors.travelTiming = 'Required'
   if (!form.travellers) errors.travellers = 'Required'
-  const phone = sanitizePhoneInput(form.phone).trim()
-  if (phone && countPhoneDigits(phone) < 6) {
-    errors.phone = 'Please enter a valid phone number.'
-  }
+  const phoneError = validatePhone({
+    countryId: form.countryId,
+    customCode: form.customCode,
+    phone: form.phone,
+  })
+  if (phoneError) errors.phone = phoneError
   return errors
 }
 
@@ -243,117 +211,36 @@ function WhatsAppIcon() {
   )
 }
 
-function getCountryOption(countryId: string): CountryDialOption {
-  return COUNTRY_DIAL_OPTIONS.find((item) => item.id === countryId) ?? COUNTRY_DIAL_OPTIONS[0]
-}
-
-/** Closed: flag + dial code. Open list: flag + country name + dial code. */
-function CountryCodeSelect({
-  value,
-  onChange,
-  labelledBy,
-  disabled,
-}: {
-  value: string
-  onChange: (countryId: string) => void
-  labelledBy: string
-  disabled?: boolean
-}) {
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const listId = useId()
-  const selected = getCountryOption(value)
-
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
-  const closedLabel =
-    selected.id === 'OTHER' ? 'Other' : `${selected.flag} ${selected.code}`
-
-  return (
-    <div className="wbtw-phone-code" ref={rootRef}>
-      <button
-        type="button"
-        className="wbtw-phone-code-trigger"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-labelledby={labelledBy}
-        disabled={disabled}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        <span className="wbtw-phone-code-trigger-label">{closedLabel}</span>
-        <span className="wbtw-phone-code-chevron" aria-hidden="true" />
-      </button>
-      {open ? (
-        <ul className="wbtw-phone-code-list" id={listId} role="listbox" aria-labelledby={labelledBy}>
-          {COUNTRY_DIAL_OPTIONS.map((item) => {
-            const optionLabel =
-              item.id === 'OTHER' ? item.name : `${item.flag} ${item.name} (${item.code})`
-            return (
-              <li key={item.id} role="presentation">
-                <button
-                  type="button"
-                  role="option"
-                  className={
-                    item.id === value
-                      ? 'wbtw-phone-code-option wbtw-phone-code-option--active'
-                      : 'wbtw-phone-code-option'
-                  }
-                  aria-selected={item.id === value}
-                  onClick={() => {
-                    onChange(item.id)
-                    setOpen(false)
-                  }}
-                >
-                  {optionLabel}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      ) : null}
-    </div>
-  )
-}
-
 type ModalPhase = 'form' | 'thanks' | 'whatsapp_confirm'
 
 export function WonderTravelFitModal() {
   const { isModalOpen, closeModal, openedFrom, markFormStarted } = useWonderCampaign()
-  const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  if (!isModalOpen) return null
+  return (
+    <WonderTravelFitModalInner
+      closeModal={closeModal}
+      openedFrom={openedFrom}
+      markFormStarted={markFormStarted}
+    />
+  )
+}
+
+function WonderTravelFitModalInner({
+  closeModal,
+  openedFrom,
+  markFormStarted,
+}: {
+  closeModal: ReturnType<typeof useWonderCampaign>['closeModal']
+  openedFrom: ReturnType<typeof useWonderCampaign>['openedFrom']
+  markFormStarted: () => void
+}) {
+  const [form, setForm] = useState<FormState>(() => createEmptyForm())
   const [errors, setErrors] = useState<FieldErrors>({})
   const [phase, setPhase] = useState<ModalPhase>('form')
   const [whatsappUrl, setWhatsappUrl] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const formStartTrackedRef = useRef(false)
-
-  useEffect(() => {
-    if (!isModalOpen) return
-    setForm(EMPTY_FORM)
-    setErrors({})
-    setPhase('form')
-    setWhatsappUrl('')
-    setIsSubmitting(false)
-    setSubmitError('')
-    formStartTrackedRef.current = false
-  }, [isModalOpen])
-
-  if (!isModalOpen) return null
 
   const noteFormStart = (firstField: string) => {
     if (formStartTrackedRef.current) return
@@ -556,59 +443,37 @@ export function WonderTravelFitModal() {
                   {errors.email ? <span className="wbtw-field-error">{errors.email}</span> : null}
                 </label>
 
-                <div className="wbtw-field">
-                  <span className="wbtw-field-label" id="wbtw-phone-label">
-                    WhatsApp / phone
-                  </span>
-                  <div
-                    className={
-                      form.countryId === 'OTHER'
-                        ? 'wbtw-phone-group wbtw-phone-group--custom'
-                        : 'wbtw-phone-group'
-                    }
-                  >
-                    <CountryCodeSelect
-                      value={form.countryId}
-                      onChange={(countryId) => updateField('countryId', countryId)}
-                      labelledBy="wbtw-phone-label"
-                      disabled={isSubmitting}
-                    />
-                    {form.countryId === 'OTHER' ? (
-                      <label className="wbtw-phone-custom" htmlFor="wbtw-custom-code">
-                        <span className="wbtw-sr-only">Custom country code</span>
-                        <input
-                          id="wbtw-custom-code"
-                          type="text"
-                          name="customCode"
-                          inputMode="tel"
-                          autoComplete="tel-country-code"
-                          placeholder="+00"
-                          value={form.customCode}
-                          onChange={(e) => updateField('customCode', e.target.value)}
-                          aria-labelledby="wbtw-phone-label"
-                          disabled={isSubmitting}
-                        />
-                      </label>
-                    ) : null}
-                    <label className="wbtw-phone-number" htmlFor="wbtw-phone-number">
-                      <span className="wbtw-sr-only">Phone number</span>
-                      <input
-                        id="wbtw-phone-number"
-                        type="tel"
-                        name="phone"
-                        autoComplete="tel-national"
-                        inputMode="numeric"
-                        placeholder="999 999 999"
-                        value={form.phone}
-                        onChange={(e) => updateField('phone', sanitizePhoneInput(e.target.value))}
-                        aria-labelledby="wbtw-phone-label"
-                        aria-invalid={Boolean(errors.phone)}
-                        disabled={isSubmitting}
-                      />
-                    </label>
-                  </div>
-                  {errors.phone ? <span className="wbtw-field-error">{errors.phone}</span> : null}
-                </div>
+                <PhoneInput
+                  label="WhatsApp / phone"
+                  labelId="wbtw-phone-label"
+                  value={{
+                    countryId: form.countryId,
+                    customCode: form.customCode,
+                    phone: form.phone,
+                  }}
+                  onChange={(next) => {
+                    noteFormStart('phone')
+                    setForm((prev) => ({
+                      ...prev,
+                      countryId: next.countryId,
+                      customCode: next.customCode,
+                      phone: next.phone,
+                    }))
+                    setErrors((prev) => {
+                      if (!prev.phone && !prev.countryId && !prev.customCode) return prev
+                      const cleared = { ...prev }
+                      delete cleared.phone
+                      delete cleared.countryId
+                      delete cleared.customCode
+                      return cleared
+                    })
+                    if (submitError) setSubmitError('')
+                  }}
+                  error={errors.phone}
+                  disabled={isSubmitting}
+                  placeholder="999 999 999"
+                  classNames={PHONE_INPUT_CLASS_PRESETS.wbtw}
+                />
 
                 <label className="wbtw-field">
                   <span className="wbtw-field-label">
