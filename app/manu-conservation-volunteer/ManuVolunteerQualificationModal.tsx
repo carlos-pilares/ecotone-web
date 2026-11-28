@@ -4,8 +4,16 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
+import {
+  PhoneInput,
+  PHONE_INPUT_CLASS_PRESETS,
+} from '@/components/phone/PhoneInput'
 import type { ManuConservationVolunteerEnquiryPayload } from '@/lib/enquiryPayload'
-import { formatWonderBeyondPhoneDisplay } from '@/lib/enquiryPayload'
+import {
+  suggestCountryFromBrowser,
+  validateAndBuildPhonePayload,
+  validatePhone,
+} from '@/lib/phone'
 import { submitEnquiry } from '@/lib/submitEnquiry'
 import {
   classifyMcvValidationErrors,
@@ -41,31 +49,6 @@ const TIMING_OPTIONS = [
 
 const GROUP_SIZE_OPTIONS = ['Just me', '2', '3–4', '5+'] as const
 
-const COUNTRY_DIAL_OPTIONS = [
-  { id: 'PE', code: '+51', flag: '🇵🇪', name: 'Peru' },
-  { id: 'US', code: '+1', flag: '🇺🇸', name: 'United States' },
-  { id: 'CA', code: '+1', flag: '🇨🇦', name: 'Canada' },
-  { id: 'GB', code: '+44', flag: '🇬🇧', name: 'United Kingdom' },
-  { id: 'FR', code: '+33', flag: '🇫🇷', name: 'France' },
-  { id: 'ES', code: '+34', flag: '🇪🇸', name: 'Spain' },
-  { id: 'DE', code: '+49', flag: '🇩🇪', name: 'Germany' },
-  { id: 'CH', code: '+41', flag: '🇨🇭', name: 'Switzerland' },
-  { id: 'IT', code: '+39', flag: '🇮🇹', name: 'Italy' },
-  { id: 'NL', code: '+31', flag: '🇳🇱', name: 'Netherlands' },
-  { id: 'BE', code: '+32', flag: '🇧🇪', name: 'Belgium' },
-  { id: 'MX', code: '+52', flag: '🇲🇽', name: 'Mexico' },
-  { id: 'AR', code: '+54', flag: '🇦🇷', name: 'Argentina' },
-  { id: 'BR', code: '+55', flag: '🇧🇷', name: 'Brazil' },
-  { id: 'CL', code: '+56', flag: '🇨🇱', name: 'Chile' },
-  { id: 'CO', code: '+57', flag: '🇨🇴', name: 'Colombia' },
-  { id: 'AU', code: '+61', flag: '🇦🇺', name: 'Australia' },
-  { id: 'JP', code: '+81', flag: '🇯🇵', name: 'Japan' },
-  { id: 'CN', code: '+86', flag: '🇨🇳', name: 'China' },
-  { id: 'OTHER', code: '', flag: '', name: 'Other / custom code' },
-] as const
-
-type CountryDialOption = (typeof COUNTRY_DIAL_OPTIONS)[number]
-
 type FormState = {
   fullName: string
   email: string
@@ -78,14 +61,16 @@ type FormState = {
 
 type FieldErrors = Partial<Record<keyof FormState, string>>
 
-const EMPTY_FORM: FormState = {
-  fullName: '',
-  email: '',
-  countryId: 'PE',
-  customCode: '',
-  phone: '',
-  travelTiming: '',
-  groupSize: '',
+function createEmptyForm(): FormState {
+  return {
+    fullName: '',
+    email: '',
+    countryId: suggestCountryFromBrowser() ?? '',
+    customCode: '',
+    phone: '',
+    travelTiming: '',
+    groupSize: '',
+  }
 }
 
 const SAVE_ERROR_MESSAGE =
@@ -104,34 +89,19 @@ function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
-function normalizeDialCode(raw: string): string {
-  const trimmed = raw.trim().replace(/\s+/g, '')
-  if (!trimmed) return ''
-  const digits = trimmed.replace(/^\+/, '').replace(/[^\d]/g, '')
-  return digits ? `+${digits}` : ''
-}
-
-function dialCodeForForm(form: Pick<FormState, 'countryId' | 'customCode'>): string {
-  if (form.countryId === 'OTHER') {
-    return normalizeDialCode(form.customCode)
-  }
-  return COUNTRY_DIAL_OPTIONS.find((item) => item.id === form.countryId)?.code ?? '+51'
-}
-
-function sanitizePhoneInput(raw: string): string {
-  return raw.replace(/[^\d\s]/g, '').replace(/\s+/g, ' ')
-}
-
-function countPhoneDigits(phone: string): number {
-  return phone.replace(/\D/g, '').length
-}
-
 function buildLeadPayload(
   form: FormState,
   privacyNoticeShownAt: string,
 ): ManuConservationVolunteerEnquiryPayload {
-  const phone = sanitizePhoneInput(form.phone).trim()
-  const phoneCountryCode = dialCodeForForm(form)
+  const phoneResult = validateAndBuildPhonePayload({
+    countryId: form.countryId,
+    customCode: form.customCode,
+    phone: form.phone,
+  })
+  if (!phoneResult.ok) {
+    throw new Error('Invalid phone payload')
+  }
+  const { phoneCountryCode, phone, fullPhone } = phoneResult.fields
   const campaign = readMcvCampaignQueryParams()
   return {
     kind: 'manu_conservation_volunteer',
@@ -141,7 +111,7 @@ function buildLeadPayload(
     email: form.email.trim(),
     phoneCountryCode,
     phone,
-    fullPhone: formatWonderBeyondPhoneDisplay(phoneCountryCode, phone),
+    fullPhone,
     travelTiming: form.travelTiming,
     groupSize: form.groupSize,
     contactChannel: 'form',
@@ -171,10 +141,12 @@ function validateForm(form: FormState): FieldErrors {
   else if (!isValidEmail(form.email.trim())) errors.email = 'Enter a valid email'
   if (!form.travelTiming) errors.travelTiming = 'Required'
   if (!form.groupSize) errors.groupSize = 'Required'
-  const phone = sanitizePhoneInput(form.phone).trim()
-  if (phone && countPhoneDigits(phone) < 6) {
-    errors.phone = 'Please enter a valid phone number.'
-  }
+  const phoneError = validatePhone({
+    countryId: form.countryId,
+    customCode: form.customCode,
+    phone: form.phone,
+  })
+  if (phoneError) errors.phone = phoneError
   return errors
 }
 
@@ -183,91 +155,6 @@ function RequiredMark() {
     <span className="mcv-field-required" aria-hidden="true">
       *
     </span>
-  )
-}
-
-function getCountryOption(countryId: string): CountryDialOption {
-  return COUNTRY_DIAL_OPTIONS.find((item) => item.id === countryId) ?? COUNTRY_DIAL_OPTIONS[0]
-}
-
-function CountryCodeSelect({
-  value,
-  onChange,
-  labelledBy,
-  disabled,
-}: {
-  value: string
-  onChange: (countryId: string) => void
-  labelledBy: string
-  disabled?: boolean
-}) {
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const listId = useId()
-  const selected = getCountryOption(value)
-
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
-  const closedLabel = selected.id === 'OTHER' ? 'Other' : `${selected.flag} ${selected.code}`
-
-  return (
-    <div className="mcv-phone-code" ref={rootRef}>
-      <button
-        type="button"
-        className="mcv-phone-code-trigger"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-labelledby={labelledBy}
-        disabled={disabled}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        <span className="mcv-phone-code-trigger-label">{closedLabel}</span>
-        <span className="mcv-phone-code-chevron" aria-hidden="true" />
-      </button>
-      {open ? (
-        <ul className="mcv-phone-code-list" id={listId} role="listbox" aria-labelledby={labelledBy}>
-          {COUNTRY_DIAL_OPTIONS.map((item) => {
-            const optionLabel =
-              item.id === 'OTHER' ? item.name : `${item.flag} ${item.name} (${item.code})`
-            return (
-              <li key={item.id} role="presentation">
-                <button
-                  type="button"
-                  role="option"
-                  className={
-                    item.id === value
-                      ? 'mcv-phone-code-option mcv-phone-code-option--active'
-                      : 'mcv-phone-code-option'
-                  }
-                  aria-selected={item.id === value}
-                  onClick={() => {
-                    onChange(item.id)
-                    setOpen(false)
-                  }}
-                >
-                  {optionLabel}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      ) : null}
-    </div>
   )
 }
 
@@ -317,11 +204,10 @@ function ManuVolunteerQualificationModalInner({
   const router = useRouter()
   const titleId = useId()
   const phoneLabelId = useId()
-  const customCodeId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const privacyNoticeShownAtRef = useRef<string | null>(null)
-  const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  const [form, setForm] = useState<FormState>(() => createEmptyForm())
   const [errors, setErrors] = useState<FieldErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
@@ -538,61 +424,36 @@ function ManuVolunteerQualificationModalInner({
                   ) : null}
                 </label>
 
-                <div className="mcv-field mcv-field--span">
-                  <span className="mcv-field-label" id={phoneLabelId}>
-                    WhatsApp / phone
-                  </span>
-                  <div
-                    className={
-                      form.countryId === 'OTHER'
-                        ? 'mcv-phone-group mcv-phone-group--custom'
-                        : 'mcv-phone-group'
-                    }
-                  >
-                    <CountryCodeSelect
-                      value={form.countryId}
-                      onChange={(countryId) => updateField('countryId', countryId)}
-                      labelledBy={phoneLabelId}
-                      disabled={isSubmitting}
-                    />
-                    {form.countryId === 'OTHER' ? (
-                      <label className="mcv-phone-custom" htmlFor={customCodeId}>
-                        <span className="mcv-sr-only">Custom country code</span>
-                        <input
-                          id={customCodeId}
-                          className="mcv-field-input"
-                          type="text"
-                          name="customCode"
-                          inputMode="tel"
-                          autoComplete="tel-country-code"
-                          placeholder="+00"
-                          value={form.customCode}
-                          onChange={(e) => updateField('customCode', e.target.value)}
-                          aria-labelledby={phoneLabelId}
-                          disabled={isSubmitting}
-                        />
-                      </label>
-                    ) : null}
-                    <input
-                      className="mcv-field-input mcv-phone-number"
-                      type="tel"
-                      name="phone"
-                      inputMode="tel"
-                      autoComplete="tel-national"
-                      placeholder="Phone number"
-                      value={form.phone}
-                      onChange={(e) => updateField('phone', sanitizePhoneInput(e.target.value))}
-                      aria-labelledby={phoneLabelId}
-                      aria-invalid={Boolean(errors.phone)}
-                      disabled={isSubmitting}
-                    />
-                  </div>
-                  {errors.phone ? (
-                    <span className="mcv-field-error" role="alert">
-                      {errors.phone}
-                    </span>
-                  ) : null}
-                </div>
+                <PhoneInput
+                  label="WhatsApp / phone"
+                  labelId={phoneLabelId}
+                  value={{
+                    countryId: form.countryId,
+                    customCode: form.customCode,
+                    phone: form.phone,
+                  }}
+                  onChange={(next) => {
+                    noteFormStart()
+                    setForm((prev) => ({
+                      ...prev,
+                      countryId: next.countryId,
+                      customCode: next.customCode,
+                      phone: next.phone,
+                    }))
+                    setErrors((prev) => {
+                      if (!prev.phone && !prev.countryId && !prev.customCode) return prev
+                      const cleared = { ...prev }
+                      delete cleared.phone
+                      delete cleared.countryId
+                      delete cleared.customCode
+                      return cleared
+                    })
+                    if (submitError) setSubmitError('')
+                  }}
+                  error={errors.phone}
+                  disabled={isSubmitting}
+                  classNames={PHONE_INPUT_CLASS_PRESETS.mcv}
+                />
 
                 <label className="mcv-field">
                   <span className="mcv-field-label">

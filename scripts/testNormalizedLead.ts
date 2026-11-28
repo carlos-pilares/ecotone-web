@@ -67,7 +67,7 @@ function wonderPayload(channel: 'form' | 'whatsapp'): EnquiryPayload {
     email: 'alan@example.com',
     phoneCountryCode: '+51',
     phone: '999888777',
-    fullPhone: '+51 999888777',
+    fullPhone: '+51999888777',
     travelTiming: 'Within 6 months',
     groupSize: '2–4',
     interest: 'Birdwatching',
@@ -148,7 +148,7 @@ function assertBlankFields(lead: ReturnType<typeof normalizeEnquiryToLead>, keys
   assert.equal(lead.experienceName, '')
   assert.equal(lead.seasonPeriod, 'Within 6 months')
   assert.equal(lead.partySize, '2–4')
-  assert.equal(lead.phoneNumber, '+51 999888777')
+  assert.equal(lead.phoneNumber, '+51999888777')
   assert.equal(lead.landingPage, 'https://ecotone.eco/wonder-beyond-the-wonder')
   assert.equal(lead.fullName, 'Alan Turing')
   assert.equal(lead.firstName, 'Alan')
@@ -241,7 +241,7 @@ function assertBlankFields(lead: ReturnType<typeof normalizeEnquiryToLead>, keys
     email: 'info+mcv-test@ecotone.eco',
     phoneCountryCode: '+44',
     phone: '7856123456',
-    fullPhone: '+44 7856123456',
+    fullPhone: '+447856123456',
     travelTiming: 'September 2026',
     groupSize: 'Just me',
     contactChannel: 'form',
@@ -272,7 +272,7 @@ function assertBlankFields(lead: ReturnType<typeof normalizeEnquiryToLead>, keys
   assert.equal(lead.fullName, 'MCV Test Lead')
   assert.equal(lead.firstName, 'MCV')
   assert.equal(lead.email, 'info+mcv-test@ecotone.eco')
-  assert.equal(lead.phoneNumber, '+44 7856123456')
+  assert.equal(lead.phoneNumber, '+447856123456')
   assert.equal(lead.travellerType, '')
   assert.equal(lead.seasonPeriod, 'September 2026')
   assert.equal(lead.travelDate, '')
@@ -283,7 +283,7 @@ function assertBlankFields(lead: ReturnType<typeof normalizeEnquiryToLead>, keys
   assert.ok(lead.rawPayload.includes('"basePrice":2200'))
   assert.ok(lead.rawPayload.includes('"privacyNoticeVersion":"2026-08-24"'))
   const row = buildNormalizedGoogleSheetsRow(lead)
-  assert.equal(row[11], "'+44 7856123456")
+  assert.equal(row[11], "'+447856123456")
 }
 
 console.log('testNormalizedLead: all assertions passed')
