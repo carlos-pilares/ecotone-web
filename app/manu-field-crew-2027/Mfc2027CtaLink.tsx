@@ -9,7 +9,7 @@ import {
 } from '@/lib/trackMfc2027Analytics'
 
 import { useMfc2027Campaign } from './Mfc2027CampaignContext'
-import { MFC2027_CTA_SEE_DEPARTURES } from './mfc2027-campaign'
+import { MFC2027_CTA_GET_FULL_PROGRAMME } from './mfc2027-campaign'
 
 type Props = {
   children: ReactNode
@@ -29,7 +29,7 @@ export function Mfc2027CtaLink({
 }: Props) {
   const { openModal } = useMfc2027Campaign()
   const label =
-    typeof children === 'string' ? children : ariaLabel ?? MFC2027_CTA_SEE_DEPARTURES
+    typeof children === 'string' ? children : ariaLabel ?? MFC2027_CTA_GET_FULL_PROGRAMME
 
   return (
     <button

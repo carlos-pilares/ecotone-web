@@ -31,7 +31,7 @@ import { MCV_HERO_IMAGES } from '../manu-conservation-volunteer/manu-volunteer-i
 import { useMfc2027Campaign } from './Mfc2027CampaignContext'
 import {
   MFC2027_BASE_PRICE,
-  MFC2027_CTA_SEE_DEPARTURES,
+  MFC2027_CTA_GET_FULL_PROGRAMME,
   MFC2027_DURATION,
   MFC2027_GROUP_SIZE_OPTIONS,
   MFC2027_LANDING_PATH,
@@ -348,24 +348,20 @@ function Mfc2027LeadModalInner({
               <div className="mcv-modal-promo-scrim" />
             </div>
             <div className="mcv-modal-promo-copy">
-              <p className="mcv-modal-promo-eyebrow">Join the Manu Field Crew</p>
+              <p className="mcv-modal-promo-eyebrow">Manu Field Crew 2027</p>
             </div>
           </aside>
 
           <div className="mcv-modal-form-panel">
             <div className="mcv-modal-form-inner">
+              <p className="mfc2027-modal-context" aria-label="Manu Field Crew 2027">
+                <span className="mfc2027-modal-context__eyebrow">Manu Field Crew 2027</span>
+              </p>
               <h2 id={titleId} className="mcv-modal-title">
-                Find your field place
+                Your Amazon adventure starts here.
               </h2>
               <p className="mcv-modal-subtitle">
-                Tell us a little about you and when you&apos;d like to join.
-              </p>
-
-              <p className="mfc2027-modal-context" aria-label="Manu Field Crew 2027">
-                <span className="mfc2027-modal-context__eyebrow">MANU FIELD CREW 2027</span>
-                <span className="mfc2027-modal-context__line">
-                  4 weeks · Fixed departures throughout 2027
-                </span>
+                Tell us a little about your plans and get access to the full programme.
               </p>
 
               <form className="mcv-modal-form" onSubmit={onSubmit} noValidate>
@@ -417,7 +413,7 @@ function Mfc2027LeadModalInner({
                   </label>
 
                   <PhoneInput
-                    label="Phone"
+                    label="WhatsApp / Phone (optional)"
                     labelId={phoneLabelId}
                     value={{
                       countryId: form.countryId,
@@ -522,16 +518,17 @@ function Mfc2027LeadModalInner({
 
                 <div className="mcv-modal-actions mcv-modal-actions--single">
                   <button type="submit" className="mcv-cta mcv-cta--prominent" disabled={isSubmitting}>
-                    {isSubmitting ? 'Sending…' : MFC2027_CTA_SEE_DEPARTURES}
+                    {isSubmitting ? 'Sending…' : MFC2027_CTA_GET_FULL_PROGRAMME}
                   </button>
                 </div>
                 <div className="mcv-modal-form-footer">
                   <p className="mcv-modal-privacy-notice">
-                    We&apos;ll use your details to show 2027 departures, respond to your enquiry and
-                    support your Manu Field Crew booking.{' '}
+                    We&apos;ll use your details to share the programme and help you plan your
+                    experience.{' '}
                     <Link href="/privacy-policy" className="mcv-modal-privacy-link">
                       Privacy Policy
                     </Link>
+                    .
                   </p>
                   <p className="mcv-modal-note">No commitment required.</p>
                 </div>

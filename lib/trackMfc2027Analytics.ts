@@ -6,7 +6,7 @@ import {
   MFC2027_LANDING_PATH,
   type Mfc2027Departure,
 } from '@/app/manu-field-crew-2027/mfc2027-campaign'
-import { trackEvent, type GtagEventParams } from '@/lib/analytics'
+import { isLocalBrowserHost, trackEvent, type GtagEventParams } from '@/lib/analytics'
 import { trackMetaLead } from '@/lib/metaPixel'
 
 export const MFC2027_CAMPAIGN_PAGE = 'manu_field_crew_2027'
@@ -135,6 +135,8 @@ export function trackMfc2027LeadSuccess(params: {
 }): void {
   if (typeof window === 'undefined' || leadConversionFired) return
   leadConversionFired = true
+  // Controlled local tests: keep real lead submission; skip GA4 / Ads / Meta conversions.
+  if (isLocalBrowserHost()) return
 
   const shared = {
     submission_channel: 'web_form',
@@ -188,9 +190,10 @@ export function trackMfc2027WetravelClick(departure?: Mfc2027Departure | null): 
   })
 }
 
-export function trackMfc2027BookCallClick(): void {
+export function trackMfc2027BookCallClick(params?: { cta_location?: string }): void {
   trackMfc2027Event('mfc2027_book_call_click', {
-    cta_location: 'result_assistance',
+    cta_location: params?.cta_location ?? 'result_connect',
+    // Outbound click only — scheduled meetings confirmed via Calendly/Make separately.
   })
 }
 
@@ -201,13 +204,20 @@ export function trackMfc2027FullProgrammeClick(params: { cta_location: string })
 }
 
 /**
- * Central booking outbound: analytics then open WeTravel.
- * Swap the navigation strategy here later for an embedded widget without redesigning the page.
+ * Central programme outbound: analytics then open WeTravel (or future Ecotone detail page).
+ * Lead / Meta conversion must NOT fire here.
  */
 export function openMfc2027WeTravelBooking(
   departure: Mfc2027Departure | null | undefined,
   url: string,
 ): void {
+  // Preserves existing mfc2027_wetravel_click — not a Lead conversion.
   trackMfc2027WetravelClick(departure ?? null)
+  window.open(url, '_blank', 'noopener,noreferrer')
+}
+
+/** Calendly outbound click — not a meeting confirmation event. */
+export function openMfc2027Calendly(url: string): void {
+  trackMfc2027BookCallClick({ cta_location: 'result_connect' })
   window.open(url, '_blank', 'noopener,noreferrer')
 }

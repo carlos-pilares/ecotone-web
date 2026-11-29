@@ -91,7 +91,14 @@ export function Mfc2027CampaignProvider({ children }: { children: ReactNode }) {
 
   return (
     <Mfc2027CampaignContext.Provider
-      value={{ isModalOpen, openedFrom, formStarted, markFormStarted, openModal, closeModal }}
+      value={{
+        isModalOpen,
+        openedFrom,
+        formStarted,
+        markFormStarted,
+        openModal,
+        closeModal,
+      }}
     >
       {children}
     </Mfc2027CampaignContext.Provider>

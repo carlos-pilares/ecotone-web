@@ -34,7 +34,7 @@ function ExternalLinkIcon() {
 /** TripAdvisor-style rating circles (4.5 / 5) — custom, not an embed. */
 function TripadvisorRatingCircles() {
   return (
-    <div className="mcv-ta-strip-circles" aria-label="4.5 out of 5 on TripAdvisor">
+    <div className="mcv-ta-strip-circles" role="img" aria-label="4.5 out of 5 on TripAdvisor">
       {[0, 1, 2, 3, 4].map((i) => (
         <span
           key={i}
@@ -123,43 +123,79 @@ function TripadvisorStrip() {
   )
 }
 
+export type ManuVolunteerStoriesProps = {
+  eyebrow?: string | null
+  title?: string
+  intro?: string
+  className?: string
+  /**
+   * `lead` — intro beside story 1 (MCV default).
+   * `editorial` — heading/intro above, then two alternating image/text rows.
+   */
+  layout?: 'lead' | 'editorial'
+}
+
 /**
  * Volunteers’ stories + TripAdvisor trust strip — one cohesive section matching the
  * campaign reference composition (intro beside Story 1, alternating Story 2, TA strip).
  */
-export function ManuVolunteerStories() {
+export function ManuVolunteerStories({
+  eyebrow = 'Real people. Real impact.',
+  title = "Volunteers' stories",
+  intro = "People come to Manu to learn, contribute and protect one of the most biodiverse places on Earth. Here's what the experience felt like on the ground.",
+  className = '',
+  layout = 'lead',
+}: ManuVolunteerStoriesProps = {}) {
   const story1 = MCV_VOLUNTEER_STORIES[0]
   const story2 = MCV_VOLUNTEER_STORIES[1]
   if (!story1 || !story2) return null
+  const eyebrowText = (eyebrow ?? '').trim()
+  const isEditorial = layout === 'editorial'
+
+  const head = (
+    <header className={`mcv-stories-head${isEditorial ? ' mcv-stories-head--editorial' : ''}`}>
+      {eyebrowText ? <p className="mcv-stories-eyebrow">{eyebrowText}</p> : null}
+      <h2 id="mcv-stories-title" className="mcv-stories-title">
+        {title}
+      </h2>
+      {intro.trim() ? <p className="mcv-stories-intro">{intro}</p> : null}
+    </header>
+  )
 
   return (
     <section
-      className="mcv-section mcv-section--cream mcv-stories"
+      className={`mcv-section mcv-section--cream mcv-stories ${isEditorial ? 'mcv-stories--editorial' : ''} ${className}`.trim()}
       aria-labelledby="mcv-stories-title"
     >
       <div className="mcv-stories-shell">
-        <div className="mcv-stories-row mcv-stories-row--lead">
-          <header className="mcv-stories-head">
-            <p className="mcv-stories-eyebrow">Real people. Real impact.</p>
-            <h2 id="mcv-stories-title" className="mcv-stories-title">
-              Volunteers&apos; stories
-            </h2>
-            <p className="mcv-stories-intro">
-              People come to Manu to learn, contribute and protect one of the most biodiverse places on
-              Earth. Here&apos;s what the experience felt like on the ground.
-            </p>
-          </header>
+        {isEditorial ? (
+          <>
+            {head}
+            <article className="mcv-story-panel mcv-story-panel--sofia mcv-story-panel--editorial">
+              <StoryCopy story={story1} />
+              <StoryMedia story={story1} sizes="(min-width: 1000px) 44vw, 100vw" />
+            </article>
+            <article className="mcv-story-panel mcv-story-panel--amelia mcv-story-panel--editorial">
+              <StoryMedia story={story2} sizes="(min-width: 1000px) 44vw, 100vw" />
+              <StoryCopy story={story2} />
+            </article>
+          </>
+        ) : (
+          <>
+            <div className="mcv-stories-row mcv-stories-row--lead">
+              {head}
+              <article className="mcv-story-panel mcv-story-panel--sofia">
+                <StoryCopy story={story1} />
+                <StoryMedia story={story1} sizes="(min-width: 1000px) 42vw, 100vw" />
+              </article>
+            </div>
 
-          <article className="mcv-story-panel mcv-story-panel--sofia">
-            <StoryCopy story={story1} />
-            <StoryMedia story={story1} sizes="(min-width: 1000px) 42vw, 100vw" />
-          </article>
-        </div>
-
-        <article className="mcv-story-panel mcv-story-panel--amelia">
-          <StoryMedia story={story2} sizes="(min-width: 1000px) 48vw, 100vw" />
-          <StoryCopy story={story2} />
-        </article>
+            <article className="mcv-story-panel mcv-story-panel--amelia">
+              <StoryMedia story={story2} sizes="(min-width: 1000px) 48vw, 100vw" />
+              <StoryCopy story={story2} />
+            </article>
+          </>
+        )}
 
         <TripadvisorStrip />
       </div>

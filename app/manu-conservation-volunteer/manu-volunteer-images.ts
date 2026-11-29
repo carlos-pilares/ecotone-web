@@ -7,15 +7,15 @@
 import type { JourneyCardImage, ResponsiveImageManifest } from '../wonder-beyond-the-wonder/wonder-images'
 
 const FIELD_CARD_SIZES = [
-  { name: 'mobile' as const, width: 900 },
-  { name: 'tablet' as const, width: 1400 },
-  { name: 'desktop' as const, width: 2200 },
+  { name: 'mobile' as const, width: 800 },
+  { name: 'tablet' as const, width: 1200 },
+  { name: 'desktop' as const, width: 1600 },
 ]
 
 const FEATURED_SIZES = [
   { name: 'mobile' as const, width: 900 },
-  { name: 'tablet' as const, width: 1600 },
-  { name: 'desktop' as const, width: 2800 },
+  { name: 'tablet' as const, width: 1400 },
+  { name: 'desktop' as const, width: 1800 },
 ]
 
 const WHY_PILLAR_SIZES = [
@@ -51,8 +51,8 @@ export type McvFieldworkCard = JourneyCardImage & {
 export const MCV_FIELDWORK_FEATURED: McvFieldworkCard = {
   basePath: '/manu-conservation-volunteer/jaguar',
   sizes: FEATURED_SIZES,
-  width: 2800,
-  height: 1860,
+  width: 1800,
+  height: 1196,
   title: 'Camera trap work',
   caption: 'Check, deploy and maintain wildlife cameras.',
   alt: 'Jaguar captured by a camera trap in the Manu rainforest',
@@ -79,8 +79,8 @@ export const MCV_FIELDWORK_SUPPORT: McvFieldworkCard[] = [
   {
     basePath: '/manu-conservation-volunteer/field-data',
     sizes: FIELD_CARD_SIZES,
-    width: 2200,
-    height: 1467,
+    width: 1600,
+    height: 1067,
     title: 'Field data',
     caption: 'Record observations that support ongoing research.',
     alt: 'Conservation team recording field observations in the rainforest',
@@ -90,8 +90,8 @@ export const MCV_FIELDWORK_SUPPORT: McvFieldworkCard[] = [
   {
     basePath: '/manu-conservation-volunteer/working-with-team',
     sizes: FIELD_CARD_SIZES,
-    width: 2200,
-    height: 1467,
+    width: 1600,
+    height: 1067,
     title: 'Working with the team',
     caption: 'Learn and work alongside the field crew.',
     alt: 'Volunteers learning alongside researchers in the field',

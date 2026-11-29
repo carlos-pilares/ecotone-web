@@ -7,15 +7,17 @@ export const MFC2027_CAMPAIGN_NAME = 'Manu Field Crew 2027'
 export const MFC2027_PROGRAMME_NAME = 'Manu Field Crew'
 export const MFC2027_EXPERIENCE_NAME = 'Volunteer Conservation'
 export const MFC2027_LOCATION = 'Manu Learning Centre'
+/** Approved commercial positioning for landing / ads / marketing. */
 export const MFC2027_DURATION = '4 weeks'
 export const MFC2027_DURATION_LABEL = '4 weeks'
+/** Exact itinerary length (incl. nights outside MLC) for detailed booking surfaces. */
 export const MFC2027_DURATION_DETAIL = '33 days / 32 nights'
 export const MFC2027_SOURCE = 'manu-field-crew-2027-landing'
 /** sessionStorage key — isolated from MCV `mcv-qualification`. */
 export const MFC2027_SESSION_KEY = 'mfc2027-session'
 export const MFC2027_PRIVACY_NOTICE_VERSION = '2026-08-24'
 
-/** Broad timing windows for the lead form (exact dates chosen on Result). */
+/** Broad timing windows for the lead form (exact dates via WeTravel / commercial team). */
 export const MFC2027_TIMING_OPTIONS = [
   'Jan – Mar 2027',
   'Apr – Jun 2027',
@@ -26,11 +28,21 @@ export const MFC2027_TIMING_OPTIONS = [
 
 export const MFC2027_GROUP_SIZE_OPTIONS = ['Just me', '2', '3–4', '5+'] as const
 
-/** Landing / sticky primary CTA. */
-export const MFC2027_CTA_SEE_DEPARTURES = 'See 2027 departures'
-/** Result primary booking CTA. */
-export const MFC2027_CTA_VIEW_PROGRAMME_BOOK = 'View programme & book'
-export const MFC2027_CTA_BOOK_CALL = 'Book a call'
+/** Landing / sticky / modal primary CTA. */
+export const MFC2027_CTA_GET_FULL_PROGRAMME = 'Get the full programme →'
+/** @deprecated Prefer MFC2027_CTA_GET_FULL_PROGRAMME */
+export const MFC2027_CTA_SEE_DEPARTURES = MFC2027_CTA_GET_FULL_PROGRAMME
+
+/** Hero secondary — scrolls to departures. */
+export const MFC2027_CTA_EXPLORE_DEPARTURES = 'Explore 2027 departures →'
+
+/** Result primary — opens WeTravel programme. */
+export const MFC2027_CTA_VIEW_FULL_PROGRAMME = 'View the full programme →'
+/** @deprecated Prefer MFC2027_CTA_VIEW_FULL_PROGRAMME */
+export const MFC2027_CTA_VIEW_PROGRAMME_BOOK = MFC2027_CTA_VIEW_FULL_PROGRAMME
+
+/** Result secondary — opens Calendly (URL path /30min; event is 15 minutes). */
+export const MFC2027_CTA_BOOK_CALL = 'Book a 15-minute call →'
 
 /** Secondary link to the general Conservation Volunteer product page. */
 export const MFC2027_EXPLORE_CV_LABEL = 'Explore Conservation Volunteer'
@@ -248,6 +260,17 @@ export function getMfc2027WeTravelUrl(_departure?: Mfc2027Departure): string {
 
 export function findMfc2027Departure(key: string): Mfc2027Departure | undefined {
   return MFC2027_DEPARTURES.find((d) => d.key === key)
+}
+
+/** Maps a fixed departure to a quarterly timing window (utility retained; not used for modal prefill). */
+export function getMfc2027TimingOptionForDeparture(
+  departure: Mfc2027Departure,
+): (typeof MFC2027_TIMING_OPTIONS)[number] {
+  const month = Number(departure.startIso.slice(5, 7))
+  if (month >= 1 && month <= 3) return 'Jan – Mar 2027'
+  if (month >= 4 && month <= 6) return 'Apr – Jun 2027'
+  if (month >= 7 && month <= 9) return 'Jul – Sep 2027'
+  return 'Oct – Dec 2027'
 }
 
 /** Confirmed fixed ranges allowed in Raw_Leads TRAVEL DATE for this campaign. */

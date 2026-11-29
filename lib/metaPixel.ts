@@ -4,6 +4,8 @@
  * Never send PII.
  */
 
+import { isLocalBrowserHost } from '@/lib/analytics'
+
 /** Pixel ID from `NEXT_PUBLIC_META_PIXEL_ID` (inlined at build time). */
 export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() ?? ''
 
@@ -86,5 +88,7 @@ export function trackMetaPageView(): void {
 
 /** Standard Meta `Lead` conversion (maps from GA `generate_lead`). */
 export function trackMetaLead(params?: MetaPixelParams): void {
+  // Local integration tests must not record production Lead conversions.
+  if (isLocalBrowserHost()) return
   trackMetaEvent('Lead', params)
 }
