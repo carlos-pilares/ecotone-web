@@ -10,6 +10,11 @@ type EcotoneImageProps = {
   masterWidth?: number | null
   masterHeight?: number | null
   role: EcotoneImageRole
+  /**
+   * Optional CSS `sizes` override when the same role appears in different layout slots
+   * (e.g. Experience Detail grid full vs half). Defaults to the role config.
+   */
+  sizes?: string
   alt: string
   className?: string
   /** Passed through to the underlying img (design wrappers own aspect/object-fit). */
@@ -19,7 +24,7 @@ type EcotoneImageProps = {
 }
 
 /**
- * Responsive Sanity CMS image. Role drives `sizes` + candidate ladder.
+ * Responsive Sanity CMS image. Role drives candidate ladder + default `sizes`.
  * Parent CSS continues to control layout (object-fit, radius, aspect-ratio).
  */
 export function EcotoneImage({
@@ -28,6 +33,7 @@ export function EcotoneImage({
   masterWidth,
   masterHeight,
   role,
+  sizes,
   alt,
   className,
   loading = 'lazy',
@@ -37,6 +43,7 @@ export function EcotoneImage({
   const built = buildResponsiveSanityImage({
     source: { image, fallbackUrl, masterWidth, masterHeight },
     role,
+    sizes,
   })
 
   if (!built?.src) return null

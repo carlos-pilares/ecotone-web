@@ -21,9 +21,14 @@ const SCROLL_SPY_PAUSE_MS = 520
 export function ExperiencePageNavSoqtapata({
   data,
   bookingSummary,
+  defaultActiveHref,
+  disableScrollSpy = false,
 }: {
   data: SoqtapataPhase1PageNav
   bookingSummary: ExperienceBookingSummary | null
+  /** When set (e.g. detail itinerary), initial + locked active tab. */
+  defaultActiveHref?: string
+  disableScrollSpy?: boolean
 }) {
   const { openExperienceBooking } = useBookingModal()
   const scrollLinks = useMemo(
@@ -36,7 +41,9 @@ export function ExperiencePageNavSoqtapata({
     [data.links],
   )
 
-  const [activeHref, setActiveHref] = useState(() => scrollLinks[0]?.href ?? '#')
+  const [activeHref, setActiveHref] = useState(
+    () => defaultActiveHref ?? scrollLinks[0]?.href ?? '#',
+  )
   const scrollSpyMutedUntilRef = useRef(0)
 
   const pauseScrollSpy = () => {
@@ -44,14 +51,17 @@ export function ExperiencePageNavSoqtapata({
   }
 
   useLayoutEffect(() => {
+    if (disableScrollSpy) return
     const next = activeHrefFromHash(window.location.hash, scrollLinks)
     if (next) {
       setActiveHref(next)
       scrollSpyMutedUntilRef.current = performance.now() + SCROLL_SPY_PAUSE_MS
     }
-  }, [scrollLinks])
+  }, [scrollLinks, disableScrollSpy])
 
   useEffect(() => {
+    if (disableScrollSpy) return
+
     const effectiveHeaderStack = () => effectiveHeaderStackH()
 
     const updateActiveFromScroll = () => {
@@ -97,7 +107,7 @@ export function ExperiencePageNavSoqtapata({
       window.removeEventListener('resize', onScrollOrResize)
       window.removeEventListener('hashchange', onHashChange)
     }
-  }, [scrollLinks])
+  }, [scrollLinks, disableScrollSpy])
 
   const hideBookCta = data.bookVisible === false || !data.bookLabel?.trim()
   const canBookLink = Boolean(data.bookHref?.trim())

@@ -1,4 +1,4 @@
-import { GA_MEASUREMENT_ID } from '@/lib/analytics'
+import { GA_MEASUREMENT_ID, isInternalReviewPrototypePath } from '@/lib/analytics'
 
 /** Delay before releasing per-operation suppression (EM may fire page_view asynchronously). */
 export const MODAL_HISTORY_SUPPRESS_MS = 500
@@ -44,6 +44,8 @@ export { releaseModalHistorySuppressionAfterDelay }
  */
 export function trackRoutePageView(pathname: string): void {
   if (!GA_MEASUREMENT_ID || typeof window === 'undefined' || typeof window.gtag !== 'function') return
+  // Unlisted internal-review prototypes must not send production page_view.
+  if (isInternalReviewPrototypePath(pathname)) return
 
   const page_path = `${pathname}${window.location.search}`
   window.__ecotoneAllowRoutePageView = true

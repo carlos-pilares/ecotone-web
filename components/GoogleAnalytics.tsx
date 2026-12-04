@@ -1,6 +1,14 @@
-import Script from 'next/script'
+'use client'
 
-import { GA_MEASUREMENT_ID, GOOGLE_ADS_ID } from '@/lib/analytics'
+import Script from 'next/script'
+import { usePathname } from 'next/navigation'
+
+import {
+  GA_MEASUREMENT_ID,
+  GOOGLE_ADS_ID,
+  isInternalReviewPrototypePath,
+  isVercelPreviewRuntime,
+} from '@/lib/analytics'
 import { consentModeDefaultScript } from '@/lib/consent'
 import { gaModalHistoryGuardScript } from '@/lib/gaPageView'
 
@@ -15,8 +23,17 @@ const GA_DEBUG =
  * Both destinations use `send_page_view: false`. GA4 page_view is fired manually
  * per real route change (`GaRoutePageView`), and Google Ads never receives a
  * synthetic page_view. Google Ads conversions are imported from GA4 key events.
+ *
+ * Skipped on Vercel Preview builds and on unlisted internal-review prototypes
+ * (e.g. Conservation Season demo) so those visits do not load marketing tags.
+ * All other Production routes are unchanged.
  */
 export function GoogleAnalytics() {
+  const pathname = usePathname()
+
+  if (isVercelPreviewRuntime()) return null
+  if (isInternalReviewPrototypePath(pathname)) return null
+
   const gaId = GA_MEASUREMENT_ID
   const adsId = GOOGLE_ADS_ID
   if (!gaId && !adsId) return null

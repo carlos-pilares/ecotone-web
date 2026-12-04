@@ -529,30 +529,50 @@ a.pnav-book-btn, button.pnav-book-btn { padding: 8px 18px; font-size: 12px; font
     justify-content: flex-end;
     padding-left: 0;
   }
-  /* Scrim: dim + strong backdrop blur. `#pageNav` / dropdown stay above (z-index 199–290). Body class from `InPageNavDrawerClient` for a11y + fallback blur on page root. */
+  /*
+   * Scrim: dim only. Do NOT use backdrop-filter here — compositors can bleed
+   * that blur into the sticky nav panel above (z-index 199–290). Page softening
+   * comes from the sibling `filter: blur` rules below instead.
+   */
   .pnav-mobile-scrim {
     display: block;
     position: fixed;
     inset: 0;
     z-index: 188;
-    background: rgba(26, 18, 9, 0.42);
-    /* Slightly softer than root `filter` on sections so the stack stays legible */
-    backdrop-filter: blur(18px) saturate(1.08);
-    -webkit-backdrop-filter: blur(18px) saturate(1.08);
+    background: rgba(26, 18, 9, 0.28);
     pointer-events: none !important;
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.32s ease, visibility 0.32s ease, backdrop-filter 0.32s ease, -webkit-backdrop-filter 0.32s ease;
+    transition: opacity 0.32s ease, visibility 0.32s ease;
   }
   body:has(#ecotone-experience-root) #pageNav.pnav-mobile-open ~ .pnav-mobile-scrim {
     pointer-events: auto !important;
     opacity: 1;
     visibility: visible;
-    will-change: backdrop-filter;
   }
-  body.pnav-mobile-drawer-open:has(#ecotone-experience-root) #ecotone-experience-root > *:not(#pageNav):not(#pnavScrollShim):not(#pnavMobileScrim) {
-    filter: blur(10px);
-    -webkit-filter: blur(10px);
+  /* Keep the open drawer in its own opaque stacking context above the scrim. */
+  #ecotone-experience-root .exp-soqtapata-pnav.ipnav--mobile-drawer.pnav-mobile-open {
+    isolation: isolate;
+    background: var(--w);
+  }
+  /*
+   * Soften page content behind the open drawer.
+   * Never blur #pageNav or any ancestor that contains it — CSS `filter` on a
+   * parent would also blur the navigation panel (Experience Detail nests
+   * #pageNav inside `.xed-root`).
+   */
+  body.pnav-mobile-drawer-open:has(#ecotone-experience-root)
+    #ecotone-experience-root
+    > *:not(#pageNav):not(#pnavScrollShim):not(#pnavMobileScrim):not(:has(#pageNav)) {
+    filter: blur(4px);
+    -webkit-filter: blur(4px);
+    transition: filter 0.28s ease, -webkit-filter 0.28s ease;
+  }
+  body.pnav-mobile-drawer-open:has(#ecotone-experience-root)
+    .xed-root
+    > *:not(#pageNav):not(#pnavScrollShim):not(#pnavMobileScrim) {
+    filter: blur(4px);
+    -webkit-filter: blur(4px);
     transition: filter 0.28s ease, -webkit-filter 0.28s ease;
   }
   #ecotone-experience-root .exp-soqtapata-pnav.ipnav--mobile-drawer .page-nav-title {
@@ -618,7 +638,7 @@ a.pnav-book-btn, button.pnav-book-btn { padding: 8px 18px; font-size: 12px; font
     transition: max-height 0.32s ease, opacity 0.25s ease, transform 0.25s ease, border-color 0.2s ease, padding 0.2s ease;
   }
   #ecotone-experience-root .exp-soqtapata-pnav.ipnav--mobile-drawer.pnav-mobile-open .page-nav-cols {
-    max-height: min(52vh, 420px);
+    max-height: min(70vh, 560px);
     overflow-x: hidden;
     overflow-y: auto;
     text-align: left;
@@ -628,31 +648,50 @@ a.pnav-book-btn, button.pnav-book-btn { padding: 8px 18px; font-size: 12px; font
     pointer-events: auto;
     border-top-color: var(--n200);
     margin: 8px 0 0;
-    padding: 8px 0 6px;
+    padding: 8px 4px 6px;
+    background: var(--w);
+  }
+  #ecotone-experience-root .exp-soqtapata-pnav.ipnav--mobile-drawer.pnav-mobile-open .xed-gnav {
+    padding: 0 2px;
+  }
+  /* Title / subtitle also open the drawer (paired with chevron). */
+  #ecotone-experience-root .exp-soqtapata-pnav.ipnav--mobile-drawer .page-nav-left {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
   #ecotone-experience-root .exp-soqtapata-pnav.ipnav--mobile-drawer.pnav-mobile-open .ipnav-link {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     text-align: left;
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
-    padding: 13px 10px;
+    padding: 14px 12px;
     margin: 0;
+    min-height: 44px;
     white-space: normal;
-    line-height: 1.4;
-    border-bottom: 1px solid var(--n200);
+    line-height: 1.35;
+    border-bottom: none;
     border-left: none;
     font-weight: 400;
+    color: var(--n700);
+    background: transparent;
   }
-  #ecotone-experience-root .exp-soqtapata-pnav.ipnav--mobile-drawer.pnav-mobile-open .page-nav-links a:last-child {
-    border-bottom: none;
+  #ecotone-experience-root
+    .exp-soqtapata-pnav.ipnav--mobile-drawer.pnav-mobile-open
+    .xed-gnav-itinerary-primary
+    .ipnav-link {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
   }
   #ecotone-experience-root .exp-soqtapata-pnav.ipnav--mobile-drawer.pnav-mobile-open .ipnav-link.ipnav-link--active {
-    font-weight: 700;
+    font-weight: 600;
     color: var(--brown);
-    background: var(--b50);
-    border-left: 2px solid var(--brown);
-    border-bottom-color: var(--n200);
+    background: transparent;
+    border-left: none;
   }
 }
 @media (max-width: 390px) {
@@ -669,12 +708,10 @@ a.pnav-book-btn, button.pnav-book-btn { padding: 8px 18px; font-size: 12px; font
   .ipnav--mobile-drawer .page-nav-cols { transition: none; }
   .pnav-mobile-chevron { transition: none; }
   .pnav-mobile-scrim { transition: none; }
-  #pageNav.pnav-mobile-open ~ .pnav-mobile-scrim {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    will-change: auto;
-  }
-  body.pnav-mobile-drawer-open #ecotone-experience-root > *:not(#pageNav):not(#pnavScrollShim):not(#pnavMobileScrim) {
+  body.pnav-mobile-drawer-open
+    #ecotone-experience-root
+    > *:not(#pageNav):not(#pnavScrollShim):not(#pnavMobileScrim):not(:has(#pageNav)),
+  body.pnav-mobile-drawer-open .xed-root > *:not(#pageNav):not(#pnavScrollShim):not(#pnavMobileScrim) {
     filter: none;
     -webkit-filter: none;
     transition: none;

@@ -5,7 +5,7 @@
  * Asset refs typically encode dimensions: `image-{hash}-{W}x{H}-{ext}`
  */
 
-/** @typedef {'hero' | 'editorial' | 'portrait' | 'card'} EcotoneImageRole */
+/** @typedef {'hero' | 'editorial' | 'portrait' | 'card' | 'detailPanel'} EcotoneImageRole */
 
 /**
  * @typedef {{
@@ -31,6 +31,12 @@ export const ECOTONE_IMAGE_ROLE_THRESHOLDS = {
     warnWidth: 2000,
     errorWidth: 1200,
     recommended: 'at least 2000px wide (ideally 2400–2800px)',
+  },
+  detailPanel: {
+    label: 'Detail panel',
+    warnWidth: 2000,
+    errorWidth: 1200,
+    recommended: 'at least 2000px wide (ideally 2000–2400px) for half-shell sticky panels',
   },
   portrait: {
     label: 'Portrait',

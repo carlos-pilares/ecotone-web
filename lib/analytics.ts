@@ -44,7 +44,44 @@ function compactParams(params?: GtagEventParams): Record<string, string | number
 }
 
 /**
- * True on local browser hosts only. Production and preview hostnames are unaffected.
+ * True on Vercel Preview builds (`NEXT_PUBLIC_VERCEL_ENV=preview`).
+ * Used to keep internal preview traffic out of production GA4 / Ads.
+ * Production behaviour on public routes is unchanged.
+ */
+export function isVercelPreviewRuntime(): boolean {
+  return process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview'
+}
+
+/**
+ * Unlisted internal-review Experience Detail prototypes that may be hosted on
+ * Production without joining the customer journey. These paths must not send
+ * GA4 / Ads conversion traffic even when the sitewide tag is loaded.
+ */
+export const INTERNAL_REVIEW_PROTOTYPE_PATHS = [
+  '/experiences/conservation-season-detail-demo',
+] as const
+
+/** Normalize a pathname for prototype-route matching (strip query / trailing slash). */
+export function normalizeAnalyticsPathname(pathname: string | null | undefined): string {
+  if (!pathname) return ''
+  const path = pathname.split('?')[0]?.trim() || ''
+  if (!path || path === '/') return path || '/'
+  return path.replace(/\/+$/, '') || '/'
+}
+
+/** True when the current document route is an unlisted internal-review prototype. */
+export function isInternalReviewPrototypePath(pathname?: string | null): boolean {
+  const path =
+    pathname !== undefined && pathname !== null
+      ? normalizeAnalyticsPathname(pathname)
+      : typeof window !== 'undefined'
+        ? normalizeAnalyticsPathname(window.location.pathname)
+        : ''
+  return (INTERNAL_REVIEW_PROTOTYPE_PATHS as readonly string[]).includes(path)
+}
+
+/**
+ * True on local browser hosts only. Production hostnames are unaffected.
  * Used to block conversion pixels during controlled local integration tests.
  */
 export function isLocalBrowserHost(): boolean {
@@ -61,6 +98,7 @@ export function isGtagAvailable(): boolean {
 /**
  * Send a GA4 custom event. No-op in SSR, without a measurement ID, or if gtag is not loaded.
  * Conversion events (`generate_lead`, `enquiry_submit`) are also no-ops on localhost.
+ * Unlisted internal-review prototypes never emit marketing events.
  *
  * @example
  * trackEvent('book_now_click', {
@@ -70,6 +108,8 @@ export function isGtagAvailable(): boolean {
  */
 export function trackEvent(name: string, params?: GtagEventParams): void {
   if (!GA_MEASUREMENT_ID || typeof window === 'undefined') return
+  if (isVercelPreviewRuntime()) return
+  if (isInternalReviewPrototypePath()) return
   if (typeof window.gtag !== 'function') return
 
   const eventName = name.trim()

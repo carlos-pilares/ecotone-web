@@ -88,6 +88,15 @@ import {
   aboutPageTrustItem,
 } from './objects/aboutPageObjects'
 import {
+  experienceDetailMediaImage,
+  experienceDetailTextBlock,
+  experienceDetailMediaBlock,
+  experienceDetailCalloutBlock,
+  experienceDetailOverviewSubsection,
+  experienceDetailSubsection,
+  experienceDetailSection,
+} from './objects/experienceDetailObjects'
+import {
   routesPageStatLine,
   routesPageTerritoryStripChip,
   routesPageRouteBadge,
@@ -109,6 +118,7 @@ import {
 } from './objects/routesCompareRows'
 import {experience} from './experience'
 import {experiencePage} from './experiencePage'
+import {experienceDetailPage} from './experienceDetailPage'
 import {homePage} from './homePage'
 import {routesPage} from './routesPage'
 import {aboutPage} from './aboutPage'
@@ -249,6 +259,13 @@ const objects = [
   aboutPageStat,
   aboutPageCtaButton,
   aboutPageTrustItem,
+  experienceDetailMediaImage,
+  experienceDetailTextBlock,
+  experienceDetailMediaBlock,
+  experienceDetailCalloutBlock,
+  experienceDetailOverviewSubsection,
+  experienceDetailSubsection,
+  experienceDetailSection,
   routesCompareLodgeCell,
   routesComparePriceCell,
   routesCompareRowText,
@@ -288,6 +305,7 @@ const documents = [
   route,
   experience,
   experiencePage,
+  experienceDetailPage,
   technologyProduct,
   review,
   blogPost,
