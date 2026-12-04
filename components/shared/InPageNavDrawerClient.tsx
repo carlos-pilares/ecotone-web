@@ -7,6 +7,12 @@ import { refreshInPageNavAnchorMetrics } from '@/lib/inPageNavAnchorMetrics'
 const MQ_MOBILE_PNAV = '(max-width: 719px)'
 /** Synced with `experience-surface.css` (mobile drawer blur / a11y). */
 const PNAV_MOBILE_DRAWER_OPEN_BODY_CLASS = 'pnav-mobile-drawer-open'
+/** Fired when the mobile in-page nav drawer opens (Conservation Season Programme accordion resets). */
+export const PNAV_MOBILE_DRAWER_OPEN_EVENT = 'ecotone:pnav-mobile-drawer-open'
+
+function hashAnchorsIn(cols: HTMLElement): HTMLAnchorElement[] {
+  return [...cols.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')]
+}
 
 /**
  * Mobile in-page nav: compact bar, chevron, link panel, scrim, a11y — Lodge + Experience.
@@ -19,11 +25,13 @@ export function InPageNavDrawerClient() {
       root: pageNav,
       btn: document.getElementById('pnavMobileToggle') as HTMLButtonElement | null,
       cols: document.getElementById('pageNavCols') as HTMLDivElement | null,
+      lead: pageNav?.querySelector<HTMLElement>('.page-nav-left') ?? null,
     }
     const mqMobilePnav = window.matchMedia(MQ_MOBILE_PNAV)
 
     const setMobilePnavOpen = (open: boolean) => {
       if (!pnavEls.root || !pnavEls.btn || !pnavEls.cols) return
+      const wasOpen = pnavEls.root.classList.contains('pnav-mobile-open')
       pnavEls.root.classList.toggle('pnav-mobile-open', open)
       document.body.classList.toggle(
         PNAV_MOBILE_DRAWER_OPEN_BODY_CLASS,
@@ -35,10 +43,13 @@ export function InPageNavDrawerClient() {
       } else {
         pnavEls.cols.removeAttribute('aria-hidden')
       }
-      pnavEls.cols.querySelectorAll<HTMLAnchorElement>('a.ipnav-link[href^="#"]').forEach((a) => {
+      hashAnchorsIn(pnavEls.cols).forEach((a) => {
         a.tabIndex = !mqMobilePnav.matches || open ? 0 : -1
       })
       pnavEls.btn.tabIndex = mqMobilePnav.matches ? 0 : -1
+      if (open && mqMobilePnav.matches && !wasOpen) {
+        document.dispatchEvent(new CustomEvent(PNAV_MOBILE_DRAWER_OPEN_EVENT))
+      }
       refreshInPageNavAnchorMetrics()
       requestAnimationFrame(() => refreshInPageNavAnchorMetrics())
     }
@@ -53,17 +64,32 @@ export function InPageNavDrawerClient() {
       } else {
         pnavEls.cols.removeAttribute('aria-hidden')
       }
-      pnavEls.cols.querySelectorAll<HTMLAnchorElement>('a.ipnav-link[href^="#"]').forEach((a) => {
+      hashAnchorsIn(pnavEls.cols).forEach((a) => {
         a.tabIndex = !mobile || open ? 0 : -1
       })
     }
 
-    const onPnavMobileToggle = () => {
+    const toggleMobilePnav = () => {
       if (!pnavEls.root || !mqMobilePnav.matches) return
       const open = !pnavEls.root.classList.contains('pnav-mobile-open')
       setMobilePnavOpen(open)
     }
+
+    const onPnavMobileToggle = () => {
+      toggleMobilePnav()
+    }
     pnavEls.btn?.addEventListener('click', onPnavMobileToggle)
+
+    /** Title / duration row also opens the drawer on mobile. */
+    const onLeadClick = (e: MouseEvent) => {
+      if (!mqMobilePnav.matches) return
+      // Don't steal clicks from nested interactive controls (none today).
+      const target = e.target
+      if (target instanceof Element && target.closest('a,button')) return
+      e.preventDefault()
+      toggleMobilePnav()
+    }
+    pnavEls.lead?.addEventListener('click', onLeadClick)
 
     const onPnavHashLink = (e: MouseEvent) => {
       if (!mqMobilePnav.matches || !pnavEls.cols) return
@@ -113,6 +139,7 @@ export function InPageNavDrawerClient() {
 
     return () => {
       pnavEls.btn?.removeEventListener('click', onPnavMobileToggle)
+      pnavEls.lead?.removeEventListener('click', onLeadClick)
       pnavEls.cols?.removeEventListener('click', onPnavHashLink)
       document.removeEventListener('click', onDocClickClosePnav, true)
       document.removeEventListener('keydown', onKeydownClosePnav)
@@ -124,9 +151,11 @@ export function InPageNavDrawerClient() {
       pnavEls.root?.classList.remove('pnav-mobile-open')
       document.body.classList.remove(PNAV_MOBILE_DRAWER_OPEN_BODY_CLASS)
       if (pnavEls.btn) pnavEls.btn.tabIndex = 0
-      pnavEls.cols?.querySelectorAll<HTMLAnchorElement>('a.ipnav-link[href^="#"]').forEach((a) => {
-        a.removeAttribute('tabindex')
-      })
+      if (pnavEls.cols) {
+        hashAnchorsIn(pnavEls.cols).forEach((a) => {
+          a.removeAttribute('tabindex')
+        })
+      }
     }
   }, [])
 

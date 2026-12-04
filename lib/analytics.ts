@@ -24,6 +24,9 @@ export const GOOGLE_ADS_ID =
 /** Custom event parameters sent to GA4 (`gtag('event', …)`). */
 export type GtagEventParams = Record<string, string | number | boolean | undefined>
 
+/** GA4 / Ads conversion events that must never fire from local integration tests. */
+const LOCAL_BLOCKED_CONVERSION_EVENTS = new Set(['generate_lead', 'enquiry_submit'])
+
 declare global {
   interface Window {
     dataLayer?: unknown[]
@@ -40,6 +43,25 @@ function compactParams(params?: GtagEventParams): Record<string, string | number
   return Object.keys(out).length > 0 ? out : undefined
 }
 
+/**
+ * True on Vercel Preview builds (`NEXT_PUBLIC_VERCEL_ENV=preview`).
+ * Used to keep internal preview traffic out of production GA4 / Ads.
+ * Production behaviour is unchanged.
+ */
+export function isVercelPreviewRuntime(): boolean {
+  return process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview'
+}
+
+/**
+ * True on local browser hosts only. Production hostnames are unaffected.
+ * Used to block conversion pixels during controlled local integration tests.
+ */
+export function isLocalBrowserHost(): boolean {
+  if (typeof window === 'undefined') return false
+  const host = window.location.hostname
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]'
+}
+
 /** True when gtag is callable in the browser (GA script loaded). */
 export function isGtagAvailable(): boolean {
   return typeof window !== 'undefined' && typeof window.gtag === 'function'
@@ -47,6 +69,7 @@ export function isGtagAvailable(): boolean {
 
 /**
  * Send a GA4 custom event. No-op in SSR, without a measurement ID, or if gtag is not loaded.
+ * Conversion events (`generate_lead`, `enquiry_submit`) are also no-ops on localhost.
  *
  * @example
  * trackEvent('book_now_click', {
@@ -56,10 +79,12 @@ export function isGtagAvailable(): boolean {
  */
 export function trackEvent(name: string, params?: GtagEventParams): void {
   if (!GA_MEASUREMENT_ID || typeof window === 'undefined') return
+  if (isVercelPreviewRuntime()) return
   if (typeof window.gtag !== 'function') return
 
   const eventName = name.trim()
   if (!eventName) return
+  if (isLocalBrowserHost() && LOCAL_BLOCKED_CONVERSION_EVENTS.has(eventName)) return
 
   const payload = compactParams(params)
   if (payload) {

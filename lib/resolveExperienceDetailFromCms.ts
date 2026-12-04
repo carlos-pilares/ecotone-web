@@ -46,6 +46,8 @@ export type CmsDetailSubsection = {
   location?: string | null
   startTime?: string | null
   staticDuration?: string | null
+  checkInTime?: string | null
+  checkOutTime?: string | null
   origin?: string | null
   departureTime?: string | null
   destination?: string | null
@@ -67,15 +69,52 @@ export type CmsDetailSection = {
   _key?: string
   sectionType?: string | null
   dayNumber?: number | null
+  dayStart?: number | null
+  dayEnd?: number | null
+  navLabel?: string | null
   heroEyebrow?: string | null
   heroTitle?: string | null
+  chapterTitle?: string | null
   heroText?: string | null
   heroImage?: EcotoneSanityImageField | null
   heroImageAlt?: string | null
   heroPhotographyBrief?: string | null
   overviewSubsections?: CmsOverviewSubsection[] | null
-  /** Day activities; also legacy Overview store before migration. */
+  /** Day / flexible section activities; also legacy Overview store before migration. */
   subsections?: CmsDetailSubsection[] | null
+}
+
+const CMS_FLEXIBLE_SECTION_TYPES = new Set([
+  'day',
+  'dayRange',
+  'chapter',
+  'special',
+  'addon',
+  'practical',
+])
+
+function isCmsFlexibleSection(sectionType: string | null | undefined): boolean {
+  return CMS_FLEXIBLE_SECTION_TYPES.has(sectionType || '')
+}
+
+function cmsSectionNavLabel(section: CmsDetailSection, dayFallback: number): string {
+  const authored = trimOrUndefined(section.navLabel)
+  if (authored) return authored
+  const eyebrow = trimOrUndefined(section.heroEyebrow)
+  if (eyebrow) return eyebrow
+  if (section.sectionType === 'dayRange' && section.dayStart != null && section.dayEnd != null) {
+    return `Days ${section.dayStart}–${section.dayEnd}`
+  }
+  if (section.sectionType === 'day') {
+    return `Day ${section.dayNumber ?? dayFallback}`
+  }
+  if (section.sectionType === 'special') return 'Special'
+  if (section.sectionType === 'addon') return 'Add-on'
+  if (section.sectionType === 'practical') return 'Info'
+  if (section.sectionType === 'chapter') {
+    return trimOrUndefined(section.heroTitle) || 'Chapter'
+  }
+  return trimOrUndefined(section.heroTitle) || 'Section'
 }
 
 export type CmsExperienceDetailPresentationOverrides = {
@@ -325,6 +364,8 @@ function normalizeSubsection(
       ? {
           location: trimOrUndefined(sub.location),
           startTime: trimOrUndefined(sub.startTime),
+          checkInTime: trimOrUndefined(sub.checkInTime),
+          checkOutTime: trimOrUndefined(sub.checkOutTime),
         }
       : {}),
     ...(kind === 'transfer'
@@ -374,7 +415,7 @@ function normalizeOverviewBlock(
 
 /**
  * Sticky in-page nav from authored detailSections order.
- * Overview → "Overview"; Day N → "Day N". Not a CMS field.
+ * Prefer authored navLabel / heroEyebrow; fall back to Day N / Days N–M.
  */
 export function buildDetailPageNavFromSections(
   sections: CmsDetailSection[],
@@ -392,18 +433,24 @@ export function buildDetailPageNavFromSections(
       const id = section._key || 'overview'
       links.push({
         href: `#${id}`,
-        label: 'Overview',
+        label: trimOrUndefined(section.navLabel) || trimOrUndefined(section.heroEyebrow) || 'Overview',
         className: 'pnav-top pnav-item',
       })
       continue
     }
-    if (section.sectionType === 'day') {
-      dayFallback += 1
+    if (isCmsFlexibleSection(section.sectionType)) {
+      if (section.sectionType === 'day') dayFallback += 1
       const dayNumber = section.dayNumber ?? dayFallback
-      const id = section._key || `day-${dayNumber}`
+      const id =
+        section._key ||
+        (section.sectionType === 'dayRange' && section.dayStart != null && section.dayEnd != null
+          ? `days-${section.dayStart}-${section.dayEnd}`
+          : section.sectionType === 'day'
+            ? `day-${dayNumber}`
+            : slugify(trimOrUndefined(section.heroTitle) || section.sectionType || 'section', 'section'))
       links.push({
         href: `#${id}`,
-        label: `Day ${dayNumber}`,
+        label: cmsSectionNavLabel(section, dayFallback),
         className: 'pnav-top pnav-item',
       })
     }
@@ -468,7 +515,7 @@ export function resolveExperienceDetailFromCms(
 ): ExperienceDetailDocument {
   const sections = cms.detailSections ?? []
   const overviewSection = sections.find((s) => s.sectionType === 'overview')
-  const daySections = sections.filter((s) => s.sectionType === 'day')
+  const daySections = sections.filter((s) => isCmsFlexibleSection(s.sectionType))
   const ovr = cms.presentation ?? null
 
   let overview: ExperienceDetailOverview | undefined
@@ -477,29 +524,78 @@ export function resolveExperienceDetailFromCms(
       overviewSection.overviewSubsections?.length
         ? overviewSection.overviewSubsections
         : (overviewSection.subsections ?? [])
+    const overviewChapterTitle = trimOrUndefined(overviewSection.chapterTitle)
     overview = {
       id: overviewSection._key || 'overview',
       eyebrow: trimOrUndefined(overviewSection.heroEyebrow) || 'Overview',
       title: trimOrUndefined(overviewSection.heroTitle) || 'Overview',
       durationLabel: trimOrUndefined(overviewSection.heroText) || '',
+      ...(overviewChapterTitle ? { chapterTitle: overviewChapterTitle } : {}),
       heroImage: normalizeHeroImage(overviewSection),
       blocks: overviewSubs.map((sub, i) => normalizeOverviewBlock(sub, i)),
     }
   }
 
   const days: ExperienceDetailDay[] = daySections.map((section, i) => {
-    const dayNumber = section.dayNumber ?? i + 1
-    const title = trimOrUndefined(section.heroTitle) || `Day ${dayNumber}`
-    const sectionKey = section._key || `day-${dayNumber}`
+    const dayNumber =
+      section.sectionType === 'day' ? (section.dayNumber ?? i + 1) : undefined
+    const dayStart =
+      section.sectionType === 'dayRange' && section.dayStart != null
+        ? section.dayStart
+        : undefined
+    const dayEnd =
+      section.sectionType === 'dayRange' && section.dayEnd != null
+        ? section.dayEnd
+        : undefined
+    const defaultEyebrow =
+      section.sectionType === 'special'
+        ? 'Special'
+        : section.sectionType === 'addon'
+          ? 'Add-on'
+          : section.sectionType === 'practical'
+            ? 'Info'
+            : section.sectionType === 'chapter'
+              ? undefined
+              : undefined
+    const eyebrow = trimOrUndefined(section.heroEyebrow) || defaultEyebrow
+    const title =
+      trimOrUndefined(section.heroTitle) ||
+      (dayNumber != null
+        ? `Day ${dayNumber}`
+        : dayStart != null && dayEnd != null
+          ? `Days ${dayStart}–${dayEnd}`
+          : 'Section')
+    const chapterTitle = trimOrUndefined(section.chapterTitle)
+    const sectionKey =
+      section._key ||
+      (dayStart != null && dayEnd != null
+        ? `days-${dayStart}-${dayEnd}`
+        : dayNumber != null
+          ? `day-${dayNumber}`
+          : slugify(title, `section-${i}`))
+
+    const editorialBlocks =
+      section.sectionType === 'chapter' || section.sectionType === 'practical'
+        ? (section.overviewSubsections ?? []).map((sub, j) => normalizeOverviewBlock(sub, j))
+        : undefined
+
     return {
       id: sectionKey,
-      dayNumber,
+      ...(dayNumber != null ? { dayNumber } : {}),
+      ...(dayStart != null ? { dayStart } : {}),
+      ...(dayEnd != null ? { dayEnd } : {}),
+      ...(eyebrow ? { eyebrow } : {}),
+      ...(trimOrUndefined(section.navLabel)
+        ? { navLabel: trimOrUndefined(section.navLabel) }
+        : {}),
       title,
+      ...(chapterTitle ? { chapterTitle } : {}),
       intro: trimOrUndefined(section.heroText),
       heroImage: normalizeHeroImage(section),
       activities: (section.subsections ?? []).map((sub, j) =>
         normalizeSubsection(sub, j, sectionKey),
       ),
+      ...(editorialBlocks?.length ? { blocks: editorialBlocks } : {}),
     }
   })
 

@@ -7,11 +7,16 @@ import { CTA_IDS } from '@/lib/ctaIds'
 import { trackBookNowClick } from '@/lib/trackBookNowClick'
 import { InPageNav } from '@/components/shared/InPageNav'
 
+import { ExperienceDetailGroupedNav } from './ExperienceDetailGroupedNav'
 import type { ExperienceDetailDocument } from './types'
+import { experienceDetailSectionNavLabel } from './types'
 
 /**
  * Single sticky bar for the detail itinerary page:
- * experience name + duration | Overview + Day 1–N | price + Book
+ * experience name + duration | Overview + authored section labels | price + Book
+ *
+ * When `doc.navGroups` is set, renders grouped primary links + itinerary secondary
+ * selector. Otherwise preserves the flat Overview + day-label navigation (FDQ).
  */
 export function ExperienceDetailStickyNav({
   doc,
@@ -23,18 +28,27 @@ export function ExperienceDetailStickyNav({
   const { openExperienceBooking } = useBookingModal()
   const nav = doc.pageNav
   const bookingSummary = doc.bookingSummary ?? null
+  const grouped = (doc.navGroups?.length ?? 0) > 0
 
   const navLinks = useMemo(
-    () => [
-      ...(doc.overview
-        ? [{ href: `#${doc.overview.id}`, label: 'Overview' }]
-        : []),
-      ...doc.days.map((day) => ({
-        href: `#${day.id}`,
-        label: `Day ${day.dayNumber}`,
-      })),
-    ],
-    [doc.overview, doc.days],
+    () =>
+      grouped
+        ? []
+        : [
+            ...(doc.overview
+              ? [
+                  {
+                    href: `#${doc.overview.id}`,
+                    label: doc.overview.eyebrow?.trim() || 'Overview',
+                  },
+                ]
+              : []),
+            ...doc.days.map((day) => ({
+              href: `#${day.id}`,
+              label: experienceDetailSectionNavLabel(day),
+            })),
+          ],
+    [grouped, doc.overview, doc.days],
   )
 
   if (!nav) return null
@@ -55,9 +69,10 @@ export function ExperienceDetailStickyNav({
       }
     : {}
 
+  const showFromLabel = (nav.priceMode ?? 'from') !== 'fixed' && Boolean(nav.fromLabel?.trim())
   const pnavPrice = (
     <div className="pnav-from-price" aria-label={nav.fromAriaLabel}>
-      <span className="pnav-from-label">{nav.fromLabel}</span>
+      {showFromLabel ? <span className="pnav-from-label">{nav.fromLabel}</span> : null}
       <span className="pnav-from-num">{nav.fromNum}</span>
       <span className="pnav-from-sub">{nav.fromSub}</span>
     </div>
@@ -103,6 +118,15 @@ export function ExperienceDetailStickyNav({
       links={navLinks}
       activeHref={`#${activeSectionId}`}
       ctaSlot={ctaSlot}
+      navClassName={grouped ? 'xed-pnav--grouped' : undefined}
+      linksSlot={
+        grouped && doc.navGroups ? (
+          <ExperienceDetailGroupedNav
+            groups={doc.navGroups}
+            activeSectionId={activeSectionId}
+          />
+        ) : undefined
+      }
     />
   )
 }

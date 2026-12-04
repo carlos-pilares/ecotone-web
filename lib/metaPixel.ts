@@ -4,6 +4,8 @@
  * Never send PII.
  */
 
+import { isLocalBrowserHost, isVercelPreviewRuntime } from '@/lib/analytics'
+
 /** Pixel ID from `NEXT_PUBLIC_META_PIXEL_ID` (inlined at build time). */
 export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() ?? ''
 
@@ -44,6 +46,7 @@ export function isMetaPixelAvailable(): boolean {
  */
 export function trackMetaEvent(name: string, params?: MetaPixelParams): void {
   if (!META_PIXEL_ID || typeof window === 'undefined') return
+  if (isVercelPreviewRuntime()) return
   if (typeof window.fbq !== 'function') return
 
   const eventName = name.trim()
@@ -63,6 +66,7 @@ export function trackMetaEvent(name: string, params?: MetaPixelParams): void {
  */
 export function trackMetaCustomEvent(name: string, params?: MetaPixelParams): void {
   if (!META_PIXEL_ID || typeof window === 'undefined') return
+  if (isVercelPreviewRuntime()) return
   if (typeof window.fbq !== 'function') return
 
   const eventName = name.trim()
@@ -86,5 +90,7 @@ export function trackMetaPageView(): void {
 
 /** Standard Meta `Lead` conversion (maps from GA `generate_lead`). */
 export function trackMetaLead(params?: MetaPixelParams): void {
+  // Local / preview traffic must not record production Lead conversions.
+  if (isLocalBrowserHost() || isVercelPreviewRuntime()) return
   trackMetaEvent('Lead', params)
 }

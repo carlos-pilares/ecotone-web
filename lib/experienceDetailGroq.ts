@@ -32,8 +32,12 @@ export const GROQ_EXPERIENCE_DETAIL_SECTIONS = `
     _key,
     sectionType,
     dayNumber,
+    dayStart,
+    dayEnd,
+    navLabel,
     heroEyebrow,
     heroTitle,
+    chapterTitle,
     heroText,
     heroImage{
       ${GROQ_ECOTONE_IMAGE_FIELDS}
@@ -54,6 +58,8 @@ export const GROQ_EXPERIENCE_DETAIL_SECTIONS = `
       location,
       startTime,
       staticDuration,
+      checkInTime,
+      checkOutTime,
       origin,
       departureTime,
       destination,

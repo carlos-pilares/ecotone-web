@@ -341,6 +341,24 @@ export const experienceDetailSubsection = defineType({
       hidden: ({parent}) => parent?.activityType !== 'static',
       validation: (Rule) => Rule.max(60),
     }),
+    defineField({
+      name: 'checkInTime',
+      title: 'Check-in time',
+      type: 'string',
+      hidden: ({parent}) => parent?.activityType !== 'static',
+      description:
+        'Accommodation check-in (e.g. “12:30 hs”). Shown as compact metadata under the title — not as an eyebrow.',
+      validation: (Rule) => Rule.max(60),
+    }),
+    defineField({
+      name: 'checkOutTime',
+      title: 'Check-out time',
+      type: 'string',
+      hidden: ({parent}) => parent?.activityType !== 'static',
+      description:
+        'Accommodation check-out (e.g. “10:00 hs”). Shown as compact metadata under the title — not as an eyebrow.',
+      validation: (Rule) => Rule.max(60),
+    }),
 
     // --- Movement details ---
     defineField({
@@ -419,6 +437,15 @@ export const experienceDetailSubsection = defineType({
   },
 })
 
+const FLEXIBLE_SECTION_TYPES = new Set([
+  'day',
+  'dayRange',
+  'chapter',
+  'special',
+  'addon',
+  'practical',
+])
+
 export const experienceDetailSection = defineType({
   name: 'experienceDetailSection',
   title: 'Detail section',
@@ -431,7 +458,12 @@ export const experienceDetailSection = defineType({
       options: {
         list: [
           {title: 'Overview', value: 'overview'},
-          {title: 'Day', value: 'day'},
+          {title: 'Day (single)', value: 'day'},
+          {title: 'Day range', value: 'dayRange'},
+          {title: 'Editorial chapter', value: 'chapter'},
+          {title: 'Special (included)', value: 'special'},
+          {title: 'Add-on (optional)', value: 'addon'},
+          {title: 'Practical / info', value: 'practical'},
         ],
         layout: 'radio',
       },
@@ -451,28 +483,79 @@ export const experienceDetailSection = defineType({
           }
           return true
         }),
-      description: 'The site shows “Day {N}” automatically from this number. No separate eyebrow field.',
+      description:
+        'Classic single-day sections. The site shows “Day {N}” when hero eyebrow is blank.',
+    }),
+    defineField({
+      name: 'dayStart',
+      title: 'Day range start',
+      type: 'number',
+      hidden: ({parent}) => parent?.sectionType !== 'dayRange',
+      validation: (Rule) =>
+        Rule.custom((val, ctx) => {
+          if (ctx.parent?.sectionType !== 'dayRange') return true
+          if (val == null || !Number.isFinite(val) || val < 1 || !Number.isInteger(val)) {
+            return 'Start day is required (integer ≥ 1).'
+          }
+          return true
+        }),
+    }),
+    defineField({
+      name: 'dayEnd',
+      title: 'Day range end',
+      type: 'number',
+      hidden: ({parent}) => parent?.sectionType !== 'dayRange',
+      validation: (Rule) =>
+        Rule.custom((val, ctx) => {
+          if (ctx.parent?.sectionType !== 'dayRange') return true
+          if (val == null || !Number.isFinite(val) || val < 1 || !Number.isInteger(val)) {
+            return 'End day is required (integer ≥ 1).'
+          }
+          const start = ctx.parent?.dayStart
+          if (typeof start === 'number' && val < start) {
+            return 'End day must be ≥ start day.'
+          }
+          return true
+        }),
+    }),
+    defineField({
+      name: 'navLabel',
+      title: 'Navigation label',
+      type: 'string',
+      description:
+        'Sticky nav label. Leave blank to derive from day number/range or hero eyebrow.',
+      validation: (Rule) => Rule.max(40),
     }),
     defineField({
       name: 'heroEyebrow',
-      title: 'Hero eyebrow',
+      title: 'Panel title',
       type: 'string',
-      hidden: ({parent}) => parent?.sectionType !== 'overview',
-      description: 'Left-panel eyebrow for Overview (e.g. “Overview”). Leave blank to use “Overview”.',
+      description:
+        'Left sticky panel title when Chapter title is set (Ecotone standard). Day defaults to “Day {N}”; day range to “Days {start}–{end}”. Legacy Family Discovery: small uppercase eyebrow above Hero title.',
       validation: (Rule) => Rule.max(40),
     }),
     defineField({
       name: 'heroTitle',
-      title: 'Hero title',
+      title: 'Hero title (legacy left / fallback)',
       type: 'string',
+      description:
+        'Legacy left-panel narrative title when Chapter title is blank (Family Discovery). Prefer Chapter title for Ecotone programmes.',
       validation: (Rule) => Rule.required().max(120),
     }),
     defineField({
+      name: 'chapterTitle',
+      title: 'Chapter title',
+      type: 'string',
+      description:
+        'Right-column chapter title shown once at the start of the section. When set, left panel shows Panel title + Hero text only (no uppercase eyebrow).',
+      validation: (Rule) => Rule.max(160),
+    }),
+    defineField({
       name: 'heroText',
-      title: 'Hero text / subtitle',
+      title: 'Panel subtitle',
       type: 'text',
       rows: 3,
-      description: 'Left-panel supporting line (atmosphere, short intro).',
+      description: 'Left sticky panel subtitle (atmosphere / short supporting line).',
     }),
     defineField({
       name: 'heroImage',
@@ -496,35 +579,74 @@ export const experienceDetailSection = defineType({
     }),
     defineField({
       name: 'overviewSubsections',
-      title: 'Subsections',
+      title: 'Editorial subsections',
       type: 'array',
-      hidden: ({parent}) => parent?.sectionType !== 'overview',
+      hidden: ({parent}) =>
+        parent?.sectionType !== 'overview' &&
+        parent?.sectionType !== 'chapter' &&
+        parent?.sectionType !== 'practical',
       of: [defineArrayMember({type: 'experienceDetailOverviewSubsection'})],
-      description: 'Narrative Overview blocks — eyebrow, title, and content blocks. No activity type.',
+      description:
+        'Narrative blocks — eyebrow, title, and content blocks. Used for Overview and editorial/practical chapters.',
     }),
     defineField({
       name: 'subsections',
-      title: 'Subsections',
+      title: 'Activity subsections',
       type: 'array',
-      hidden: ({parent}) => parent?.sectionType !== 'day',
+      hidden: ({parent}) => !FLEXIBLE_SECTION_TYPES.has(parent?.sectionType),
       of: [defineArrayMember({type: 'experienceDetailSubsection'})],
-      description: 'Day activities — Static / Movement / Editorial with optional metadata and content blocks.',
+      description:
+        'Activities — Static / Movement / Editorial with optional metadata and content blocks.',
     }),
   ],
   preview: {
     select: {
       sectionType: 'sectionType',
       dayNumber: 'dayNumber',
+      dayStart: 'dayStart',
+      dayEnd: 'dayEnd',
+      navLabel: 'navLabel',
+      heroEyebrow: 'heroEyebrow',
       heroTitle: 'heroTitle',
       media: 'heroImage',
     },
-    prepare: ({sectionType, dayNumber, heroTitle, media}) => ({
-      title:
-        sectionType === 'overview'
-          ? `Overview — ${heroTitle || 'Untitled'}`
-          : `Day ${dayNumber ?? '?'} — ${heroTitle || 'Untitled'}`,
-      subtitle: sectionType === 'overview' ? 'Overview' : 'Day section',
+    prepare: ({
+      sectionType,
+      dayNumber,
+      dayStart,
+      dayEnd,
+      navLabel,
+      heroEyebrow,
+      heroTitle,
       media,
-    }),
+    }) => {
+      const typeLabel =
+        sectionType === 'overview'
+          ? 'Overview'
+          : sectionType === 'dayRange'
+            ? 'Day range'
+            : sectionType === 'chapter'
+              ? 'Chapter'
+              : sectionType === 'special'
+                ? 'Special'
+                : sectionType === 'addon'
+                  ? 'Add-on'
+                  : sectionType === 'practical'
+                    ? 'Practical'
+                    : 'Day'
+      const eyebrow =
+        navLabel ||
+        heroEyebrow ||
+        (sectionType === 'dayRange' && dayStart != null && dayEnd != null
+          ? `Days ${dayStart}–${dayEnd}`
+          : sectionType === 'day'
+            ? `Day ${dayNumber ?? '?'}`
+            : typeLabel)
+      return {
+        title: `${eyebrow} — ${heroTitle || 'Untitled'}`,
+        subtitle: typeLabel,
+        media,
+      }
+    },
   },
 })

@@ -2,22 +2,25 @@ import type { ExperienceDetailActivity } from './types'
 import { ExperienceCallout } from './ExperienceCallout'
 import { ExperienceMedia } from './ExperienceMedia'
 import { ExperienceDetailContentBlocks } from './ExperienceDetailContentBlocks'
+import { LocationIcon } from './ExperienceDetailMetaIcons'
 
 /**
- * Resolve subsection eyebrow:
- * authored value wins; else Static / Movement defaults; editorial has no default.
+ * Traveller-facing eyebrow only when authored.
+ * Do not surface implementation kinds (Static / Movement) as visible labels —
+ * underlying `kind` remains available to the reusable model and CSS.
  */
 function resolveActivityEyebrow(activity: ExperienceDetailActivity): string | null {
   const custom = activity.customEyebrow?.trim()
-  if (custom) return custom
-  if (activity.kind === 'static') return 'Static'
-  if (activity.kind === 'transfer') return 'Movement'
-  return null
+  return custom || null
+}
+
+/** Display clock times without WeTravel “hs” suffix. */
+function formatClockTime(raw: string): string {
+  return raw.replace(/\s*hs\.?$/i, '').trim()
 }
 
 /**
- * Activity subsections — optional eyebrow + Static/Movement metadata + ordered content.
- * Icons deferred; structure and labels carry the semantics.
+ * Activity subsections — optional authored eyebrow + standardised metadata + content.
  */
 export function ExperienceDetailActivity({ activity }: { activity: ExperienceDetailActivity }) {
   const isTransfer = activity.kind === 'transfer'
@@ -52,9 +55,9 @@ export function ExperienceDetailActivity({ activity }: { activity: ExperienceDet
         <h3 className="xed-activity-title">{activity.title}</h3>
 
         {isTransfer ? (
-          <MovementMeta activity={activity} />
+          <TransportMeta activity={activity} />
         ) : isEditorial ? null : (
-          <StaticMeta activity={activity} />
+          <ActivityMeta activity={activity} />
         )}
       </header>
 
@@ -79,7 +82,79 @@ export function ExperienceDetailActivity({ activity }: { activity: ExperienceDet
   )
 }
 
-function MovementMeta({ activity }: { activity: ExperienceDetailActivity }) {
+/**
+ * Shared metadata system:
+ * A general / D full-day — location + Time + Duration
+ * B accommodation — location + Check-in/Check-out
+ * Empty fields render nothing (no empty containers / inherited spacing).
+ */
+function ActivityMeta({ activity }: { activity: ExperienceDetailActivity }) {
+  const location = activity.location?.trim()
+  const startTime = activity.startTime?.trim()
+  const duration = activity.duration?.trim()
+  const checkInTime = activity.checkInTime?.trim()
+  const checkOutTime = activity.checkOutTime?.trim()
+
+  const isAccommodation = Boolean(checkInTime || checkOutTime)
+  const hasLocation = Boolean(location)
+  const hasTiming = !isAccommodation && Boolean(startTime || duration)
+  const hasStay = isAccommodation
+
+  if (!hasLocation && !hasTiming && !hasStay) return null
+
+  return (
+    <div className="xed-activity-meta xed-activity-meta--static">
+      {hasLocation ? (
+        <ul className="xed-activity-facts">
+          <li className="xed-activity-fact">
+            <LocationIcon />
+            <span className="xed-activity-fact-value">{location}</span>
+          </li>
+        </ul>
+      ) : null}
+
+      {hasTiming ? (
+        <ul className="xed-activity-kv">
+          {startTime ? (
+            <li className="xed-activity-kv-item">
+              <span className="xed-activity-kv-label">Time</span>
+              <span className="xed-activity-kv-value">{formatClockTime(startTime)}</span>
+            </li>
+          ) : null}
+          {duration ? (
+            <li className="xed-activity-kv-item">
+              <span className="xed-activity-kv-label">Duration</span>
+              <span className="xed-activity-kv-value">{duration}</span>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+
+      {hasStay ? (
+        <ul className="xed-activity-kv">
+          {checkInTime ? (
+            <li className="xed-activity-kv-item">
+              <span className="xed-activity-kv-label">Check-in</span>
+              <span className="xed-activity-kv-value">{formatClockTime(checkInTime)}</span>
+            </li>
+          ) : null}
+          {checkOutTime ? (
+            <li className="xed-activity-kv-item">
+              <span className="xed-activity-kv-label">Check-out</span>
+              <span className="xed-activity-kv-value">{formatClockTime(checkOutTime)}</span>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * C. Transport — Departure / Destination with restrained arrow.
+ * Duration only when authored. Do not invent arrival times.
+ */
+function TransportMeta({ activity }: { activity: ExperienceDetailActivity }) {
   const departure = activity.departure
   const arrival = activity.arrival
   if (!departure?.label && !arrival?.label) return null
@@ -91,9 +166,15 @@ function MovementMeta({ activity }: { activity: ExperienceDetailActivity }) {
         aria-label={`From ${departure?.label ?? ''} to ${arrival?.label ?? ''}`}
       >
         <div className="xed-route-end">
-          <p className="xed-route-end-label">Departure</p>
-          {departure?.label ? <p className="xed-route-end-place">{departure.label}</p> : null}
-          {departure?.time ? <p className="xed-route-end-time">{departure.time}</p> : null}
+          <p className="xed-meta-label xed-route-end-label">Departure</p>
+          {departure?.label ? (
+            <p className="xed-meta-value xed-route-end-place">{departure.label}</p>
+          ) : null}
+          {departure?.time ? (
+            <p className="xed-meta-value xed-route-end-time">
+              {formatClockTime(departure.time)}
+            </p>
+          ) : null}
         </div>
 
         <span className="xed-route-arrow" aria-hidden="true">
@@ -101,59 +182,25 @@ function MovementMeta({ activity }: { activity: ExperienceDetailActivity }) {
         </span>
 
         <div className="xed-route-end">
-          <p className="xed-route-end-label">Arrival</p>
-          {arrival?.label ? <p className="xed-route-end-place">{arrival.label}</p> : null}
-          {arrival?.time ? <p className="xed-route-end-time">{arrival.time}</p> : null}
+          <p className="xed-meta-label xed-route-end-label">Destination</p>
+          {arrival?.label ? (
+            <p className="xed-meta-value xed-route-end-place">{arrival.label}</p>
+          ) : null}
+          {arrival?.time ? (
+            <p className="xed-meta-value xed-route-end-time">
+              {formatClockTime(arrival.time)}
+            </p>
+          ) : null}
         </div>
       </div>
 
-      {activity.duration || activity.transportMode ? (
-        <ul className="xed-activity-secondary">
-          {activity.duration ? (
-            <li>
-              <span className="xed-activity-secondary-label">Duration</span>
-              <span className="xed-activity-secondary-value">{activity.duration}</span>
-            </li>
-          ) : null}
-          {activity.transportMode ? (
-            <li>
-              <span className="xed-activity-secondary-label">Transport</span>
-              <span className="xed-activity-secondary-value">{activity.transportMode}</span>
-            </li>
-          ) : null}
+      {activity.duration ? (
+        <ul className="xed-activity-kv">
+          <li className="xed-activity-kv-item">
+            <span className="xed-activity-kv-label">Duration</span>
+            <span className="xed-activity-kv-value">{activity.duration}</span>
+          </li>
         </ul>
-      ) : null}
-    </div>
-  )
-}
-
-function StaticMeta({ activity }: { activity: ExperienceDetailActivity }) {
-  if (!activity.location && !activity.startTime && !activity.duration) return null
-
-  return (
-    <div className="xed-activity-meta xed-activity-meta--static">
-      {activity.location ? (
-        <div className="xed-static-location">
-          <p className="xed-static-location-label">Location</p>
-          <p className="xed-static-location-value">{activity.location}</p>
-        </div>
-      ) : null}
-
-      {activity.startTime || activity.duration ? (
-        <div className="xed-static-timing">
-          {activity.startTime ? (
-            <div className="xed-static-timing-item">
-              <p className="xed-static-timing-label">Start</p>
-              <p className="xed-static-timing-value">{activity.startTime}</p>
-            </div>
-          ) : null}
-          {activity.duration ? (
-            <div className="xed-static-timing-item">
-              <p className="xed-static-timing-label">Duration</p>
-              <p className="xed-static-timing-value">{activity.duration}</p>
-            </div>
-          ) : null}
-        </div>
       ) : null}
     </div>
   )

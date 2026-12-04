@@ -53,8 +53,12 @@ function MediaCarousel({ images }: { images: ExperienceDetailImage[] }) {
   const slides = images.slice(0, CAROUSEL_MAX)
   const count = slides.length
   const [index, setIndex] = useState(0)
-  /** Only mount CDN images for slides the user has opened (plus slide 0). */
-  const [hydrated, setHydrated] = useState(() => new Set<number>([0]))
+  /**
+   * Mount every slide up front. Lazy neighbour hydration previously left
+   * slides 2+ empty for users who navigate before the effect ran, and
+   * production QA requires every slide to paint on first next/prev click.
+   */
+  const [hydrated, setHydrated] = useState(() => new Set(slides.map((_, i) => i)))
   const touchStartX = useRef<number | null>(null)
   const labelId = useId()
   const multi = count > 1
@@ -75,13 +79,8 @@ function MediaCarousel({ images }: { images: ExperienceDetailImage[] }) {
   }, [count, index])
 
   useEffect(() => {
-    setHydrated((prev) => {
-      if (prev.has(index)) return prev
-      const next = new Set(prev)
-      next.add(index)
-      return next
-    })
-  }, [index])
+    setHydrated(new Set(Array.from({ length: count }, (_, i) => i)))
+  }, [count])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!multi) return
@@ -153,7 +152,7 @@ function MediaCarousel({ images }: { images: ExperienceDetailImage[] }) {
                   image={image}
                   role="editorial"
                   sizes={DETAIL_SIZES_MEDIA_FULL}
-                  loading={i === 0 ? 'eager' : 'lazy'}
+                  loading="eager"
                 />
               ) : null}
               {isActive && brief ? (

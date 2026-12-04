@@ -15,6 +15,7 @@ function hasSanityAsset(image: ExperienceDetailImage): boolean {
  */
 export function isExperienceDetailPlaceholderImage(image: ExperienceDetailImage): boolean {
   if (hasSanityAsset(image)) return false
+  if (image.localResponsive?.basePath?.trim()) return false
   const src = (image.src ?? '').trim()
   if (!src) return true
   return (

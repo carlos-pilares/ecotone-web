@@ -1,4 +1,8 @@
-import type { ExperienceDetailCallout } from './types'
+import type { ReactNode } from 'react'
+import type {
+  ExperienceDetailCallout,
+  ExperienceDetailPortableTextBlock,
+} from './types'
 
 const VARIANT_LABEL: Record<ExperienceDetailCallout['variant'], string> = {
   tip: 'Tip',
@@ -9,6 +13,44 @@ const VARIANT_LABEL: Record<ExperienceDetailCallout['variant'], string> = {
   food: 'Food',
   lodge: 'Lodge',
   checkin: 'Check-in',
+}
+
+type MarkDef = { _key?: string; _type?: string; href?: string | null }
+type SpanChild = { _type?: string; text?: string; marks?: string[] }
+
+function renderMarks(text: string, marks: string[] | undefined, markDefs: MarkDef[] | undefined): ReactNode {
+  let out: ReactNode = text
+  const defs = markDefs ?? []
+  for (const m of marks ?? []) {
+    if (m === 'strong') out = <strong>{out}</strong>
+    else if (m === 'em') out = <em>{out}</em>
+    else {
+      const def = defs.find((d) => d._key === m)
+      if (def?._type === 'link' && def.href) {
+        const ext = /^https?:\/\//i.test(def.href)
+        out = (
+          <a href={def.href} {...(ext ? { rel: 'noopener noreferrer', target: '_blank' } : {})}>
+            {out}
+          </a>
+        )
+      }
+    }
+  }
+  return out
+}
+
+function portableInline(blocks: ExperienceDetailPortableTextBlock[] | undefined): ReactNode {
+  if (!blocks?.length) return null
+  const block = blocks[0]
+  const markDefs = block.markDefs as MarkDef[] | undefined
+  return (block.children ?? []).map((ch: SpanChild, i) => {
+    if (ch._type && ch._type !== 'span') return null
+    return (
+      <span key={`note-span-${i}`}>
+        {renderMarks(ch.text ?? '', ch.marks, markDefs)}
+      </span>
+    )
+  })
 }
 
 function NoteIcon({ variant }: { variant: ExperienceDetailCallout['variant'] }) {
@@ -83,13 +125,14 @@ function NoteIcon({ variant }: { variant: ExperienceDetailCallout['variant'] }) 
  */
 export function ExperienceCallout({ callout }: { callout: ExperienceDetailCallout }) {
   const label = callout.title?.trim() || VARIANT_LABEL[callout.variant]
+  const rich = portableInline(callout.bodyPortable)
   return (
     <aside className={`xed-note xed-note--${callout.variant}`} role="note">
       <div className="xed-note-head">
         <NoteIcon variant={callout.variant} />
         <p className="xed-note-label">{label}</p>
       </div>
-      <p className="xed-note-body">{callout.body}</p>
+      <p className="xed-note-body">{rich ?? callout.body}</p>
     </aside>
   )
 }

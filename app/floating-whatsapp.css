@@ -1,4 +1,10 @@
 /* Global floating WhatsApp — below modals (9000), above nav (400). */
+/* Stay out of the way while the experience mobile in-page nav drawer is open. */
+body.pnav-mobile-drawer-open .wa-float {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
 
 .wa-float {
   --wa-float-extra-bottom: 0px;
@@ -77,6 +83,16 @@
     left: var(--g, 20px);
     right: auto;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--wa-float-extra-bottom));
+  }
+
+  /*
+   * Experience Detail (/experiences/*): keep the FAB clear of left-aligned
+   * copy, tags and departure tables. Impact scoped to experience routes only
+   * (already receive wa-float--on-experience + compact).
+   */
+  .wa-float.wa-float--on-experience {
+    left: auto;
+    right: max(var(--g, 20px), 16px);
   }
 
   html[data-wa-float-offset='raised'] .wa-float {
