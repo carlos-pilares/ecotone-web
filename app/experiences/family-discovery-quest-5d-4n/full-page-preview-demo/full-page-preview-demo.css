@@ -1,0 +1,53 @@
+/**
+ * Full-page itinerary preview demo — layout corrections only.
+ * Scoped to `.eip-fullpage-demo` so production experience pages are untouched.
+ *
+ * Rule: `.content-inner` (Ecotone `--max` + gutters) is the ONLY width control.
+ * Nested text max-widths (inline 540–640px, or demo 1000/1100px) are removed.
+ * Headings, body, lists use width: 100%; max-width: none inside that container.
+ */
+
+/* ── 1. Itinerary → next section vertical rhythm ───────── */
+.eip-fullpage-demo .eip-body {
+  padding-bottom: 56px;
+}
+
+.eip-fullpage-demo .eip-footer {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* ── 2. Content container = sole width constraint ──────── */
+.eip-fullpage-demo .content-section > .content-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: min(var(--max), 100%);
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+/* Full-span row: neutralize nested width caps on all direct children. */
+.eip-fullpage-demo .content-section > .content-inner > * {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  width: 100% !important;
+  max-width: none !important;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+/* Nested intros / leads that are not always direct children */
+.eip-fullpage-demo #terms .terms-section-intro,
+.eip-fullpage-demo #terms .terms-section-intro .h2,
+.eip-fullpage-demo #terms .terms-section-lead,
+.eip-fullpage-demo .content-section > .content-inner > .eyebrow,
+.eip-fullpage-demo .content-section > .content-inner > .h2,
+.eip-fullpage-demo .content-section > .content-inner > .body,
+.eip-fullpage-demo .content-section > .content-inner > p,
+.eip-fullpage-demo #overview .highlights,
+.eip-fullpage-demo #tech .h2,
+.eip-fullpage-demo #tech .body {
+  width: 100% !important;
+  max-width: none !important;
+}

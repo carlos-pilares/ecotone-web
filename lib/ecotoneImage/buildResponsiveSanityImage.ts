@@ -120,6 +120,8 @@ export type BuildResponsiveSanityImageOptions = {
   role: EcotoneImageRole
   /** Override role quality. */
   quality?: number
+  /** Override role `sizes` when layout needs a different slot width (e.g. grid half). */
+  sizes?: string
 }
 
 /**
@@ -131,6 +133,7 @@ export function buildResponsiveSanityImage(
 ): ResponsiveSanityImageResult | null {
   const cfg = ECOTONE_IMAGE_ROLES[opts.role]
   const quality = opts.quality ?? cfg.quality
+  const sizes = opts.sizes?.trim() || cfg.sizes
   const { width: masterWidth, height: masterHeight } = readMasterDims(opts.source)
 
   const widths = candidateWidthsForRole(opts.role, masterWidth)
@@ -140,7 +143,7 @@ export function buildResponsiveSanityImage(
     return {
       src: raw,
       srcSet: '',
-      sizes: cfg.sizes,
+      sizes,
       widths: [],
       masterWidth,
       masterHeight,
@@ -159,7 +162,7 @@ export function buildResponsiveSanityImage(
     return {
       src: raw,
       srcSet: '',
-      sizes: cfg.sizes,
+      sizes,
       widths: [],
       masterWidth,
       masterHeight,
@@ -176,7 +179,7 @@ export function buildResponsiveSanityImage(
   return {
     src: preferred.url,
     srcSet: entries.map((e) => `${e.url} ${e.w}w`).join(', '),
-    sizes: cfg.sizes,
+    sizes,
     widths: entries.map((e) => e.w),
     masterWidth,
     masterHeight,

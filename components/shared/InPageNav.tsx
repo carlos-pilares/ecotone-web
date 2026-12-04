@@ -17,6 +17,11 @@ export type InPageNavProps = {
   cta?: { href: string; label: string }
   /** When set, replaces the default single CTA anchor (e.g. Experience: price + Book). */
   ctaSlot?: ReactNode
+  /**
+   * When set, replaces the default flat link list inside `#pageNavCols`
+   * (e.g. grouped Experience Detail itinerary nav). Mobile drawer still toggles this region.
+   */
+  linksSlot?: ReactNode
   /** Optional mobile-only text appended to the subtitle, e.g. Experience price. */
   mobileMetaSlot?: ReactNode
   mode: 'lodge' | 'experience'
@@ -36,6 +41,7 @@ export function InPageNav({
   onLinkClick,
   cta,
   ctaSlot,
+  linksSlot,
   mobileMetaSlot,
   mode,
   navClassName,
@@ -96,23 +102,26 @@ export function InPageNav({
             </svg>
           </button>
           <div className="page-nav-links page-nav-cols" id="pageNavCols">
-            {links.map((l) => {
-              const active = normalizeHashHref(l.href) === navActive
-              return (
-                <a
-                  key={l.href + l.label}
-                  href={l.href}
-                  className={['ipnav-link', 'pnav-top', active ? 'ipnav-link--active' : ''].filter(Boolean).join(' ')}
-                  {...(l.dataActiveWhen != null && l.dataActiveWhen !== ''
-                    ? { 'data-active-when': l.dataActiveWhen }
-                    : {})}
-                  aria-current={active ? 'location' : undefined}
-                  onClick={() => onLinkClick?.(l.href)}
-                >
-                  {l.label}
-                </a>
-              )
-            })}
+            {linksSlot ??
+              links.map((l) => {
+                const active = normalizeHashHref(l.href) === navActive
+                return (
+                  <a
+                    key={l.href + l.label}
+                    href={l.href}
+                    className={['ipnav-link', 'pnav-top', active ? 'ipnav-link--active' : '']
+                      .filter(Boolean)
+                      .join(' ')}
+                    {...(l.dataActiveWhen != null && l.dataActiveWhen !== ''
+                      ? { 'data-active-when': l.dataActiveWhen }
+                      : {})}
+                    aria-current={active ? 'location' : undefined}
+                    onClick={() => onLinkClick?.(l.href)}
+                  >
+                    {l.label}
+                  </a>
+                )
+              })}
           </div>
           <div className="pnav-cta">
             {ctaSlot ??

@@ -3,6 +3,7 @@
 import Script from 'next/script'
 import { useEffect } from 'react'
 
+import { isVercelPreviewRuntime } from '@/lib/analytics'
 import { META_PIXEL_ID, trackMetaPageView } from '@/lib/metaPixel'
 
 /**
@@ -12,8 +13,11 @@ import { META_PIXEL_ID, trackMetaPageView } from '@/lib/metaPixel'
  *
  * PageView is fired once from a client effect (not in the init string)
  * so React Strict Mode / remounts do not duplicate it.
+ *
+ * Skipped on Vercel Preview so internal review does not hit production Meta.
  */
 export function MetaPixel() {
+  if (isVercelPreviewRuntime()) return null
   const pixelId = META_PIXEL_ID
   if (!pixelId) return null
 

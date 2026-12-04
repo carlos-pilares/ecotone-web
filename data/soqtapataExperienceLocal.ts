@@ -68,6 +68,11 @@ export type SoqtapataPhase1PageNav = {
   fromOriginalNum?: string
   promoLabel?: string
   fromSub: string
+  /**
+   * `from` (default) shows the “From” label for starting prices.
+   * `fixed` hides “From” for programmes with a fixed fee.
+   */
+  priceMode?: 'from' | 'fixed'
   bookHref: string
   bookLabel: string
   /** Si es `false`, oculta el botón Book del nav sticky (CMS Internal menu · `ctaVisible`). */
