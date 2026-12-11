@@ -118,6 +118,16 @@ test('no consent / denied: nothing read from or written to storage', () => {
   assert.equal(storage.getItem(ATTRIBUTION_STORAGE_KEY), null, 'denied removes the persisted touch')
 })
 
+test('withdrawal (consent cookie cleared): persisted touch is removed on the next page load', () => {
+  const storage = new MemoryStorage()
+  browser({ consent: 'granted', storage }).visit(`/${META}`)
+  assert.ok(storage.getItem(ATTRIBUTION_STORAGE_KEY))
+  const withdrawn = browser({ consent: null, storage })
+  withdrawn.visit('/experiences')
+  assert.equal(storage.getItem(ATTRIBUTION_STORAGE_KEY), null)
+  assert.equal(withdrawn.store.getEnquiryAttribution(), null)
+})
+
 test('consent choice syncs: granted persists the in-memory touch, denied removes it', () => {
   const b = browser({ consent: null })
   b.visit(`/manu-conservation-volunteer${META}`)

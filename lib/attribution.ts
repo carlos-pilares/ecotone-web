@@ -203,7 +203,10 @@ export function createAttributionStore(env: AttributionEnvironment) {
   let memory: AttributionTouch | null = null
 
   function readPersisted(): AttributionTouch | null {
-    if (!env.consentGranted()) return null
+    if (!env.consentGranted()) {
+      persist(null)
+      return null
+    }
     try {
       return parseStoredAttributionTouch(env.getStorage()?.getItem(ATTRIBUTION_STORAGE_KEY) ?? null)
     } catch {

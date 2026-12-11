@@ -36,6 +36,8 @@ body.pnav-mobile-drawer-open .wa-float {
   max-width: calc(100vw - 2 * var(--g, 20px));
   box-sizing: border-box;
   pointer-events: auto;
+  /* Set by ConsentBanner while visible so the button never covers consent controls. */
+  margin-bottom: var(--consent-banner-offset, 0px);
 }
 
 .wa-float:hover {
