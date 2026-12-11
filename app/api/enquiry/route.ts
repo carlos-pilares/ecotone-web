@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { google } from 'googleapis'
 import { Resend } from 'resend'
 
+import { ingestCrmRawEnquirySafely } from '@/lib/crmRawEnquiries'
 import {
   buildGoogleSheetsRow,
   buildNormalizedGoogleSheetsRow,
@@ -231,6 +232,9 @@ export async function POST(request: Request) {
 
   const dateTimeIso = new Date().toISOString()
   const lead = normalizeEnquiryToLead(payload, { dateTimeIso })
+
+  // New CRM mirror: runs after the response, never affects it.
+  after(() => ingestCrmRawEnquirySafely({ payload, lead }))
 
   const legacySheetTab = resolveEnquirySheetTabName()
   const legacyAppendRange = structuredAppendRange(legacySheetTab)

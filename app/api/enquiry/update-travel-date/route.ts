@@ -1,6 +1,10 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { google } from 'googleapis'
 
+import {
+  crmFieldsForFixedTravelDate,
+  mirrorCrmRawEnquiryUpdateSafely,
+} from '@/lib/crmRawEnquiries'
 import {
   resolveNormalizedSheetTabName,
   updateNormalizedLeadTravelDate,
@@ -64,6 +68,11 @@ export async function POST(request: Request) {
   }
   if (!travelDate || !ALLOWED_FIXED_TRAVEL_DATES.has(travelDate)) {
     return NextResponse.json({ ok: false, error: 'invalid_travel_date' }, { status: 400 })
+  }
+
+  const crmFields = crmFieldsForFixedTravelDate(travelDate)
+  if (crmFields) {
+    after(() => mirrorCrmRawEnquiryUpdateSafely({ enquiryId: leadId, fields: crmFields }))
   }
 
   try {

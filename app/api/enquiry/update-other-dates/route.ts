@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { google } from 'googleapis'
 
+import { crmFieldsForOtherDates, mirrorCrmRawEnquiryUpdateSafely } from '@/lib/crmRawEnquiries'
 import {
   resolveNormalizedSheetTabName,
   updateNormalizedLeadOtherDates,
@@ -68,6 +69,13 @@ export async function POST(request: Request) {
   if (message.length > MAX_MESSAGE_LENGTH) {
     return NextResponse.json({ ok: false, error: 'message_too_long' }, { status: 400 })
   }
+
+  after(() =>
+    mirrorCrmRawEnquiryUpdateSafely({
+      enquiryId: leadId,
+      fields: crmFieldsForOtherDates(travelDate, message),
+    }),
+  )
 
   try {
     const sheetTab = resolveNormalizedSheetTabName()
