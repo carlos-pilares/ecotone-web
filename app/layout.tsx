@@ -3,6 +3,7 @@ import { Lexend } from 'next/font/google'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
+import { AttributionCapture } from '@/components/AttributionCapture'
 import { BookingModalProvider } from '@/components/booking/BookingModalContext'
 import { ConsentBanner } from '@/components/ConsentBanner'
 import { FloatingWhatsappButton } from '@/components/FloatingWhatsappButton'
@@ -46,6 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </BookingModalProvider>
         <GoogleAnalytics />
         <GaRoutePageView />
+        <AttributionCapture />
         <ConsentBanner />
         <Analytics />
       </body>

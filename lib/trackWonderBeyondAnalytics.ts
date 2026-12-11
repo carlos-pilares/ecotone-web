@@ -1,4 +1,5 @@
 import { trackEvent, type GtagEventParams } from '@/lib/analytics'
+import { readUrlCampaignParams } from '@/lib/attribution'
 import { trackMetaCustomEvent, trackMetaLead } from '@/lib/metaPixel'
 
 export const WBTW_PAGE_PATH = '/wonder-beyond-the-wonder'
@@ -67,29 +68,7 @@ export function clearWbtwModalSession(): void {
 }
 
 export function readWbtwCampaignQueryParams(): WbtwCampaignQueryParams {
-  if (typeof window === 'undefined') {
-    return {
-      utm_source: '',
-      utm_medium: '',
-      utm_campaign: '',
-      utm_term: '',
-      utm_content: '',
-      gclid: '',
-      gbraid: '',
-      wbraid: '',
-    }
-  }
-  const params = new URLSearchParams(window.location.search)
-  return {
-    utm_source: params.get('utm_source') ?? '',
-    utm_medium: params.get('utm_medium') ?? '',
-    utm_campaign: params.get('utm_campaign') ?? '',
-    utm_term: params.get('utm_term') ?? '',
-    utm_content: params.get('utm_content') ?? '',
-    gclid: params.get('gclid') ?? '',
-    gbraid: params.get('gbraid') ?? '',
-    wbraid: params.get('wbraid') ?? '',
-  }
+  return readUrlCampaignParams()
 }
 
 /** Shared campaign context for every WBTW GA event (no PII). */

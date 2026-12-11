@@ -49,7 +49,10 @@ Duplicate protection: rows are skipped when the `enquiry_id` (the website lead I
   `cpc` → `Paid search`). Meta is never mapped to Facebook. Unlisted values are sentence-cased
   (`partner_site` → `Partner site`). A Google Ads click ID without UTMs gives `Google` /
   `Paid search`. Missing UTMs stay blank — never Direct or Organic.
-- `utm_*` columns keep the original values unchanged.
+- `utm_*` columns keep the original values unchanged. They come from the form's own campaign
+  fields, then the shared website attribution touch (`payload.attribution`, see
+  `lib/attribution.ts`), then the submit page URL query string.
+- `landing_page`: the URL where the attribution touch was captured, otherwise the submit page URL.
 - `travellers`: exact counts are written as numbers (`Just me` → `1`); ranges such as `3–4` or
   `5+` stay as text; `Not sure yet` stays blank.
 - `expected_arrival` / `expected_departure` are only filled from confirmed fixed departures
@@ -57,7 +60,9 @@ Duplicate protection: rows are skipped when the `enquiry_id` (the website lead I
   `message` as `Preferred dates: …`.
 - `country`, `organisation_name`, children fields: blank (not collected; country is never inferred
   from a phone prefix).
-- `raw_payload`: the complete validated payload JSON.
+- `raw_payload`: the complete validated payload JSON, including `attribution` (original UTMs,
+  Google Ads click IDs, landing page, capture time and `origin`: `current_url` or `stored_touch`)
+  when the visitor arrived with campaign evidence.
 
 ## Synthetic records — exclusion rule
 

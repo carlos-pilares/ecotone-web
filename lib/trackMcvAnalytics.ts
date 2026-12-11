@@ -4,6 +4,7 @@ import {
   MCV_LANDING_PATH,
 } from '@/app/manu-conservation-volunteer/mcv-campaign'
 import { trackEvent, type GtagEventParams } from '@/lib/analytics'
+import { readUrlCampaignParams } from '@/lib/attribution'
 
 export const MCV_PAGE_PATH = MCV_LANDING_PATH
 export const MCV_RESULT_PATH = '/manu-conservation-volunteer/result'
@@ -64,29 +65,7 @@ export function clearMcvModalSession(): void {
 
 /** Same URL-param reader as WBTW — read at event/submit time from `window.location.search`. */
 export function readMcvCampaignQueryParams(): McvCampaignQueryParams {
-  if (typeof window === 'undefined') {
-    return {
-      utm_source: '',
-      utm_medium: '',
-      utm_campaign: '',
-      utm_term: '',
-      utm_content: '',
-      gclid: '',
-      gbraid: '',
-      wbraid: '',
-    }
-  }
-  const params = new URLSearchParams(window.location.search)
-  return {
-    utm_source: params.get('utm_source') ?? '',
-    utm_medium: params.get('utm_medium') ?? '',
-    utm_campaign: params.get('utm_campaign') ?? '',
-    utm_term: params.get('utm_term') ?? '',
-    utm_content: params.get('utm_content') ?? '',
-    gclid: params.get('gclid') ?? '',
-    gbraid: params.get('gbraid') ?? '',
-    wbraid: params.get('wbraid') ?? '',
-  }
+  return readUrlCampaignParams()
 }
 
 function resolvePagePath(): string {

@@ -197,20 +197,24 @@ function readPageUrlParams(pageUrl: string): URLSearchParams | null {
   }
 }
 
+const UTM_PAYLOAD_FIELD = {
+  source: 'utmSource',
+  medium: 'utmMedium',
+  campaign: 'utmCampaign',
+  content: 'utmContent',
+  term: 'utmTerm',
+} as const
+
 function payloadUtmValue(payload: EnquiryPayload, key: keyof UtmFields): string {
-  if (payload.kind !== 'wonder_beyond_the_wonder' && payload.kind !== 'manu_conservation_volunteer') {
-    return ''
-  }
-  const byKey: Record<keyof UtmFields, string> = {
-    source: payload.utmSource,
-    medium: payload.utmMedium,
-    campaign: payload.utmCampaign,
-    content: payload.utmContent,
-    term: payload.utmTerm,
-  }
-  return (byKey[key] ?? '').trim()
+  const field = UTM_PAYLOAD_FIELD[key]
+  const topLevel =
+    payload.kind === 'wonder_beyond_the_wonder' || payload.kind === 'manu_conservation_volunteer'
+      ? payload[field].trim()
+      : ''
+  return topLevel || (payload.attribution?.[field] ?? '').trim()
 }
 
+/** Order: payload campaign fields, shared attribution touch, then the submit page's query string. */
 function resolveUtms(payload: EnquiryPayload, params: URLSearchParams | null): UtmFields {
   const pick = (key: keyof UtmFields) =>
     payloadUtmValue(payload, key) || (params?.get(`utm_${key}`) ?? '').trim()
@@ -228,8 +232,10 @@ function hasGoogleAdsClickId(payload: EnquiryPayload, params: URLSearchParams | 
     payload.kind === 'wonder_beyond_the_wonder' || payload.kind === 'manu_conservation_volunteer'
       ? [payload.gclid, payload.gbraid, payload.wbraid]
       : []
+  const a = payload.attribution
+  const fromAttribution = a ? [a.gclid, a.gbraid, a.wbraid] : []
   const fromUrl = ['gclid', 'gbraid', 'wbraid'].map((k) => params?.get(k) ?? '')
-  return [...fromPayload, ...fromUrl].some((v) => v.trim() !== '')
+  return [...fromPayload, ...fromAttribution, ...fromUrl].some((v) => v.trim() !== '')
 }
 
 /** CRM display labels (as used in New CRM: "Meta", "ChatGPT", "Paid social"). Keys are lowercased UTMs. */
@@ -345,7 +351,7 @@ export function buildCrmRawEnquiryRecord(
     acquisition_medium: acquisition.medium,
     entry_channel: ENTRY_CHANNEL,
     campaign: lead.campaignName.trim(),
-    landing_page: pageUrl || lead.landingPage.trim(),
+    landing_page: payload.attribution?.landingPage.trim() || pageUrl || lead.landingPage.trim(),
     utm_source: utms.source,
     utm_medium: utms.medium,
     utm_campaign: utms.campaign,

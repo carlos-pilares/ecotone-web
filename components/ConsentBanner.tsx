@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 
+import { syncAttributionWithConsent } from '@/lib/attribution'
 import { applyConsent, readStoredConsent, writeStoredConsent, type ConsentChoice } from '@/lib/consent'
 
 const DEV = process.env.NODE_ENV === 'development'
@@ -39,6 +40,7 @@ export function ConsentBanner() {
   const choose = (choice: ConsentChoice) => {
     writeStoredConsent(choice)
     applyConsent(choice)
+    syncAttributionWithConsent(choice)
     setVisible(false)
     if (DEV) {
       // eslint-disable-next-line no-console
