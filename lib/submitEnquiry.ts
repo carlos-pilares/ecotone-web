@@ -1,3 +1,4 @@
+import { getEnquiryAttribution, withEnquiryAttribution } from '@/lib/attribution'
 import type { EnquiryPayload } from '@/lib/enquiryPayload'
 
 export type SubmitEnquiryResult =
@@ -17,7 +18,7 @@ export async function submitEnquiry(payload: EnquiryPayload): Promise<SubmitEnqu
     const res = await fetch('/api/enquiry', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(withEnquiryAttribution(payload, getEnquiryAttribution())),
     })
     if (!res.ok) return { ok: false }
     const data = (await res.json()) as { ok?: boolean; leadId?: string }

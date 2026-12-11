@@ -1,4 +1,9 @@
 import type { ExperienceBookingSummary } from '@/components/booking/types'
+import {
+  ATTRIBUTION_PARAM_KEYS,
+  sanitizeAttributionValue,
+  type EnquiryAttribution,
+} from '@/lib/attribution'
 import { parsePhoneFieldsFromPayload } from '@/lib/phone'
 
 /** General “Plan journey” modal — email channel submission. */
@@ -15,6 +20,7 @@ export type PlanJourneyEnquiryPayload = {
   emailMessage: string
   /** Page URL where the lead was submitted (`window.location.href`). */
   pageUrl: string
+  attribution?: EnquiryAttribution
 }
 
 /** “Book this experience” modal — email channel submission. */
@@ -29,6 +35,7 @@ export type BookExperienceEnquiryPayload = {
   experienceSummary: ExperienceBookingSummary
   /** Page URL where the lead was submitted (`window.location.href`). */
   pageUrl: string
+  attribution?: EnquiryAttribution
 }
 
 /** Wonder Beyond the Wonder campaign modal — WhatsApp / form lead. */
@@ -56,6 +63,7 @@ export type WonderBeyondEnquiryPayload = {
   gclid: string
   gbraid: string
   wbraid: string
+  attribution?: EnquiryAttribution
 }
 
 /** Manu Conservation Volunteer campaign modal — form lead. */
@@ -89,6 +97,7 @@ export type ManuConservationVolunteerEnquiryPayload = {
   duration: string
   privacyNoticeVersion: string
   privacyNoticeShownAt: string
+  attribution?: EnquiryAttribution
 }
 
 export type EnquiryPayload =
@@ -176,6 +185,44 @@ export function buildManuVolunteerSheetNotes(payload: ManuConservationVolunteerE
   ].join('\n')
 }
 
+const ATTRIBUTION_FIELD_BY_PARAM = {
+  utm_source: 'utmSource',
+  utm_medium: 'utmMedium',
+  utm_campaign: 'utmCampaign',
+  utm_content: 'utmContent',
+  utm_term: 'utmTerm',
+  gclid: 'gclid',
+  gbraid: 'gbraid',
+  wbraid: 'wbraid',
+} as const
+
+/** Optional client attribution; dropped unless it carries at least one UTM or click ID. */
+function parseAttribution(input: unknown): { attribution?: EnquiryAttribution } {
+  if (!isRecord(input)) return {}
+  const origin = input.origin === 'current_url' || input.origin === 'stored_touch' ? input.origin : null
+  if (!origin) return {}
+  const attribution: EnquiryAttribution = {
+    utmSource: '',
+    utmMedium: '',
+    utmCampaign: '',
+    utmContent: '',
+    utmTerm: '',
+    gclid: '',
+    gbraid: '',
+    wbraid: '',
+    landingPage: sanitizeAttributionValue(input.landingPage, 1000),
+    capturedAt: sanitizeAttributionValue(input.capturedAt),
+    origin,
+  }
+  let hasEvidence = false
+  for (const key of ATTRIBUTION_PARAM_KEYS) {
+    const field = ATTRIBUTION_FIELD_BY_PARAM[key]
+    attribution[field] = sanitizeAttributionValue(input[field])
+    if (attribution[field]) hasEvidence = true
+  }
+  return hasEvidence ? { attribution } : {}
+}
+
 /** Parse and validate POST JSON. Returns null if invalid. */
 export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
   if (!isRecord(input)) return null
@@ -197,6 +244,7 @@ export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
       email: input.email,
       emailMessage: typeof input.emailMessage === 'string' ? input.emailMessage : '',
       pageUrl: asTrimmedString(input.pageUrl),
+      ...parseAttribution(input.attribution),
     }
   }
 
@@ -219,6 +267,7 @@ export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
       emailMessage: typeof input.emailMessage === 'string' ? input.emailMessage : '',
       experienceSummary,
       pageUrl: asTrimmedString(input.pageUrl),
+      ...parseAttribution(input.attribution),
     }
   }
 
@@ -261,6 +310,7 @@ export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
       gclid: asTrimmedString(input.gclid),
       gbraid: asTrimmedString(input.gbraid),
       wbraid: asTrimmedString(input.wbraid),
+      ...parseAttribution(input.attribution),
     }
   }
 
@@ -324,6 +374,7 @@ export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
       duration,
       privacyNoticeVersion,
       privacyNoticeShownAt,
+      ...parseAttribution(input.attribution),
     }
   }
 

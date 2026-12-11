@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
+import { syncAttributionWithConsent } from '@/lib/attribution'
 import { applyConsent, readStoredConsent, writeStoredConsent, type ConsentChoice } from '@/lib/consent'
 
 const DEV = process.env.NODE_ENV === 'development'
@@ -34,11 +35,29 @@ export function ConsentBanner() {
     setVisible(true)
   }, [])
 
+  const bannerRef = useRef<HTMLDivElement>(null)
+
+  // Expose the banner height so fixed bottom elements (floating WhatsApp) can sit above it.
+  useEffect(() => {
+    const el = bannerRef.current
+    if (!visible || !el) return
+    const root = document.documentElement
+    const update = () => root.style.setProperty('--consent-banner-offset', `${el.offsetHeight}px`)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--consent-banner-offset')
+    }
+  }, [visible])
+
   if (!visible) return null
 
   const choose = (choice: ConsentChoice) => {
     writeStoredConsent(choice)
     applyConsent(choice)
+    syncAttributionWithConsent(choice)
     setVisible(false)
     if (DEV) {
       // eslint-disable-next-line no-console
@@ -47,7 +66,7 @@ export function ConsentBanner() {
   }
 
   return (
-    <div className="consent-banner" role="dialog" aria-live="polite" aria-label="Cookie consent">
+    <div ref={bannerRef} className="consent-banner" role="dialog" aria-live="polite" aria-label="Cookie consent">
       <div className="consent-banner-inner">
         <p className="consent-banner-text">
           We use cookies to analyse traffic and measure our advertising. You can accept or decline
