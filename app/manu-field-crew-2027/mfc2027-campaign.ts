@@ -15,7 +15,6 @@ export const MFC2027_DURATION_DETAIL = '33 days / 32 nights'
 export const MFC2027_SOURCE = 'manu-field-crew-2027-landing'
 /** sessionStorage key — isolated from MCV `mcv-qualification`. */
 export const MFC2027_SESSION_KEY = 'mfc2027-session'
-export const MFC2027_PRIVACY_NOTICE_VERSION = '2026-08-24'
 
 /** Broad timing windows for the lead form (exact dates via WeTravel / commercial team). */
 export const MFC2027_TIMING_OPTIONS = [

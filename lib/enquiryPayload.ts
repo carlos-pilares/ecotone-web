@@ -4,7 +4,19 @@ import {
   sanitizeAttributionValue,
   type EnquiryAttribution,
 } from '@/lib/attribution'
+import { finalizeMarketingConsent, type MarketingConsentRecord } from '@/lib/marketingConsent'
 import { parsePhoneFieldsFromPayload } from '@/lib/phone'
+
+/** Privacy notice evidence: the notice version shown and when it was first rendered. */
+type PrivacyNoticeFields = {
+  privacyNoticeVersion?: string
+  privacyNoticeShownAt?: string
+}
+
+/** Server-built marketing consent record; absent when the form sent no consent block. */
+type MarketingConsentField = {
+  marketingConsent?: MarketingConsentRecord
+}
 
 /** General “Plan journey” modal — email channel submission. */
 export type PlanJourneyEnquiryPayload = {
@@ -21,7 +33,8 @@ export type PlanJourneyEnquiryPayload = {
   /** Page URL where the lead was submitted (`window.location.href`). */
   pageUrl: string
   attribution?: EnquiryAttribution
-}
+} & PrivacyNoticeFields &
+  MarketingConsentField
 
 /** “Book this experience” modal — email channel submission. */
 export type BookExperienceEnquiryPayload = {
@@ -36,7 +49,8 @@ export type BookExperienceEnquiryPayload = {
   /** Page URL where the lead was submitted (`window.location.href`). */
   pageUrl: string
   attribution?: EnquiryAttribution
-}
+} & PrivacyNoticeFields &
+  MarketingConsentField
 
 /** Wonder Beyond the Wonder campaign modal — WhatsApp / form lead. */
 export type WonderBeyondEnquiryPayload = {
@@ -64,7 +78,8 @@ export type WonderBeyondEnquiryPayload = {
   gbraid: string
   wbraid: string
   attribution?: EnquiryAttribution
-}
+} & PrivacyNoticeFields &
+  MarketingConsentField
 
 /** Manu Conservation Volunteer campaign modal — form lead. */
 export type ManuConservationVolunteerEnquiryPayload = {
@@ -98,7 +113,7 @@ export type ManuConservationVolunteerEnquiryPayload = {
   privacyNoticeVersion: string
   privacyNoticeShownAt: string
   attribution?: EnquiryAttribution
-}
+} & MarketingConsentField
 
 export type EnquiryPayload =
   | PlanJourneyEnquiryPayload
@@ -223,9 +238,22 @@ function parseAttribution(input: unknown): { attribution?: EnquiryAttribution } 
   return hasEvidence ? { attribution } : {}
 }
 
+function parsePrivacyNotice(input: Record<string, unknown>): PrivacyNoticeFields {
+  const privacyNoticeVersion = asTrimmedString(input.privacyNoticeVersion)
+  const privacyNoticeShownAt = asTrimmedString(input.privacyNoticeShownAt)
+  return privacyNoticeVersion && privacyNoticeShownAt ? { privacyNoticeVersion, privacyNoticeShownAt } : {}
+}
+
+/** WhatsApp consent needs a valid phone on the enquiry; plan / book forms collect none. */
+function parseMarketingConsent(input: unknown, hasValidPhone: boolean, now?: Date): MarketingConsentField {
+  const marketingConsent = finalizeMarketingConsent(input, { hasValidPhone, now })
+  return marketingConsent ? { marketingConsent } : {}
+}
+
 /** Parse and validate POST JSON. Returns null if invalid. */
-export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
+export function parseEnquiryPayload(input: unknown, options: { now?: Date } = {}): EnquiryPayload | null {
   if (!isRecord(input)) return null
+  const consent = (hasValidPhone: boolean) => parseMarketingConsent(input.marketingConsent, hasValidPhone, options.now)
 
   if (input.kind === 'plan_journey') {
     if (input.contactChannel !== 'email') return null
@@ -245,6 +273,8 @@ export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
       emailMessage: typeof input.emailMessage === 'string' ? input.emailMessage : '',
       pageUrl: asTrimmedString(input.pageUrl),
       ...parseAttribution(input.attribution),
+      ...parsePrivacyNotice(input),
+      ...consent(false),
     }
   }
 
@@ -268,6 +298,8 @@ export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
       experienceSummary,
       pageUrl: asTrimmedString(input.pageUrl),
       ...parseAttribution(input.attribution),
+      ...parsePrivacyNotice(input),
+      ...consent(false),
     }
   }
 
@@ -311,6 +343,8 @@ export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
       gbraid: asTrimmedString(input.gbraid),
       wbraid: asTrimmedString(input.wbraid),
       ...parseAttribution(input.attribution),
+      ...parsePrivacyNotice(input),
+      ...consent(Boolean(phoneFields.fields.phone)),
     }
   }
 
@@ -375,6 +409,7 @@ export function parseEnquiryPayload(input: unknown): EnquiryPayload | null {
       privacyNoticeVersion,
       privacyNoticeShownAt,
       ...parseAttribution(input.attribution),
+      ...consent(Boolean(phoneFields.fields.phone)),
     }
   }
 

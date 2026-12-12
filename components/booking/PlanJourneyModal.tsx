@@ -3,11 +3,15 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 
 import type { PlanJourneyDraft } from '@/components/booking/types'
+import { EnquiryPrivacyNotice } from '@/components/EnquiryPrivacyNotice'
+import { MarketingConsentField } from '@/components/MarketingConsentField'
 import type { GeneralModalCopy, TravellerIconKey } from '@/lib/bookingModalCopy'
 import { effectiveWhatsappNumber } from '@/lib/bookingModalCopy'
 import { planStepNumberFromSlug, planStepSlugFromNumber, type ContactChannelSlug, type PlanJourneyStepSlug } from '@/lib/bookingModalUrl'
 import { buildWaMeLink } from '@/lib/bookingWhatsapp'
 import { CTA_IDS } from '@/lib/ctaIds'
+import { buildMarketingConsentInput, type MarketingConsentSelection } from '@/lib/marketingConsent'
+import { PRIVACY_NOTICE_VERSION } from '@/lib/privacyNotice'
 import { submitEnquiryInBackground } from '@/lib/submitEnquiry'
 import { trackWhatsappClick } from '@/lib/trackWhatsappClick'
 
@@ -116,6 +120,8 @@ export function PlanJourneyModal({
   const [emailMessage, setEmailMessage] = useState('')
   const [emailErr, setEmailErr] = useState('')
   const [emailThanks, setEmailThanks] = useState(false)
+  const [marketingSelection, setMarketingSelection] = useState<MarketingConsentSelection | null>(null)
+  const privacyNoticeShownAtRef = useRef<string | null>(null)
 
   const [step1Err, setStep1Err] = useState({ name: '', traveller: '' })
   const [step2Err, setStep2Err] = useState({ season: '', people: '' })
@@ -278,7 +284,9 @@ export function PlanJourneyModal({
       email: trimmed,
       emailMessage: emailMessage.trim(),
       pageUrl: typeof window !== 'undefined' ? window.location.href : '',
-    })
+      privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
+      privacyNoticeShownAt: privacyNoticeShownAtRef.current ?? new Date().toISOString(),
+    }, { marketingConsent: buildMarketingConsentInput(marketingSelection) })
     setEmailErr('')
     onEmailThankYou?.()
     setEmailThanks(true)
@@ -294,6 +302,7 @@ export function PlanJourneyModal({
     travellerTitle,
     seasonLine,
     onEmailThankYou,
+    marketingSelection,
   ])
 
   const segClass = (i: number) => {
@@ -542,6 +551,7 @@ export function PlanJourneyModal({
                         onChange={(e) => setEmailMessage(e.target.value)}
                       />
                     </div>
+                    <MarketingConsentField value={marketingSelection} onChange={setMarketingSelection} whatsappAvailable={false} />
                   </div>
                 ) : null}
 
@@ -569,6 +579,9 @@ export function PlanJourneyModal({
                     ) : null}
                   </div>
                   {selectedContact ? <p className="ecotone-book-footer-note">{selectedContact.endMessage}</p> : null}
+                  {selectedContact?.type === 'email' ? (
+                    <EnquiryPrivacyNotice className="ecotone-book-footer-note ecotone-book-privacy-note" shownAtRef={privacyNoticeShownAtRef} />
+                  ) : null}
                 </div>
               </>
             )

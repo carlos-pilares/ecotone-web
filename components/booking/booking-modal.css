@@ -669,6 +669,17 @@
   line-height: 1.5;
 }
 
+.ecotone-book-privacy-note {
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.ecotone-book-privacy-note a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .ecotone-book-continue-row {
   margin-top: 8px;
 }

@@ -1724,6 +1724,16 @@
   color: #d9d0bc;
 }
 
+.wbtw-modal-privacy-note {
+  font-size: 11px;
+}
+
+.wbtw-modal-privacy-note a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .wbtw-modal-actions {
   display: flex;
   flex-direction: column;

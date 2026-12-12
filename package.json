@@ -11,6 +11,7 @@
     "test:normalized-lead": "tsx scripts/testNormalizedLead.ts",
     "test:crm-raw-enquiries": "tsx scripts/testCrmRawEnquiries.ts",
     "test:attribution": "tsx scripts/testAttribution.ts",
+    "test:marketing-consent": "tsx scripts/testMarketingConsent.ts",
     "test:phone": "tsx scripts/testPhone.ts",
     "test:template-variables": "tsx scripts/testApplyTemplateVariables.ts",
     "seed": "tsx scripts/seedHomePage.ts",

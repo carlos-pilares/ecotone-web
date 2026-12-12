@@ -14,4 +14,3 @@ export const MCV_PRICE_DISPLAY = {
 export const MCV_LANDING_PATH = '/manu-conservation-volunteer'
 
 /** Privacy notice version shown in the qualification modal (not consent). */
-export const MCV_PRIVACY_NOTICE_VERSION = '2026-08-24'
