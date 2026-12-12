@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
@@ -8,12 +7,16 @@ import {
   PhoneInput,
   PHONE_INPUT_CLASS_PRESETS,
 } from '@/components/phone/PhoneInput'
+import { EnquiryPrivacyNotice } from '@/components/EnquiryPrivacyNotice'
+import { MarketingConsentField } from '@/components/MarketingConsentField'
 import type { ManuConservationVolunteerEnquiryPayload } from '@/lib/enquiryPayload'
+import { buildMarketingConsentInput, type MarketingConsentSelection } from '@/lib/marketingConsent'
 import {
   suggestCountryFromBrowser,
   validateAndBuildPhonePayload,
   validatePhone,
 } from '@/lib/phone'
+import { PRIVACY_NOTICE_VERSION } from '@/lib/privacyNotice'
 import { submitEnquiry } from '@/lib/submitEnquiry'
 import {
   classifyMcvValidationErrors,
@@ -33,7 +36,6 @@ import {
   MCV_DURATION,
   MCV_LANDING_PATH,
   MCV_OFFER_PRICE,
-  MCV_PRIVACY_NOTICE_VERSION,
 } from './mcv-campaign'
 import { MCV_HERO_IMAGES } from './manu-volunteer-images'
 import { MCV_QUALIFICATION_STORAGE_KEY } from './mcv-result-shell'
@@ -129,7 +131,7 @@ function buildLeadPayload(
     discountPercent: MCV_DISCOUNT_PERCENT,
     offerPrice: MCV_OFFER_PRICE,
     duration: MCV_DURATION,
-    privacyNoticeVersion: MCV_PRIVACY_NOTICE_VERSION,
+    privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
     privacyNoticeShownAt,
   }
 }
@@ -148,6 +150,11 @@ function validateForm(form: FormState): FieldErrors {
   })
   if (phoneError) errors.phone = phoneError
   return errors
+}
+
+function hasValidPhone(form: FormState): boolean {
+  const result = validateAndBuildPhonePayload({ countryId: form.countryId, customCode: form.customCode, phone: form.phone })
+  return result.ok && Boolean(result.fields.phone)
 }
 
 function RequiredMark() {
@@ -211,6 +218,7 @@ function ManuVolunteerQualificationModalInner({
   const [errors, setErrors] = useState<FieldErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [marketingSelection, setMarketingSelection] = useState<MarketingConsentSelection | null>(null)
   const formStartTrackedRef = useRef(false)
 
   useEffect(() => {
@@ -224,11 +232,6 @@ function ManuVolunteerQualificationModalInner({
     trackMcvFormStart({ opened_from: openedFrom })
   }
 
-  useEffect(() => {
-    if (!privacyNoticeShownAtRef.current) {
-      privacyNoticeShownAtRef.current = new Date().toISOString()
-    }
-  }, [])
 
   useEffect(() => {
     const t = window.setTimeout(() => closeRef.current?.focus(), 0)
@@ -297,7 +300,9 @@ function ManuVolunteerQualificationModalInner({
     setIsSubmitting(true)
     setSubmitError('')
     try {
-      const result = await submitEnquiry(buildLeadPayload(form, privacyNoticeShownAt))
+      const result = await submitEnquiry(buildLeadPayload(form, privacyNoticeShownAt), {
+        marketingConsent: buildMarketingConsentInput(marketingSelection),
+      })
       if (!result.ok) {
         setSubmitError(SAVE_ERROR_MESSAGE)
         trackMcvSubmitError({ error_type: 'api_error' })
@@ -522,6 +527,21 @@ function ManuVolunteerQualificationModalInner({
                 </label>
               </div>
 
+              <MarketingConsentField
+
+                value={marketingSelection}
+
+                onChange={setMarketingSelection}
+
+                whatsappAvailable={hasValidPhone(form)}
+
+                theme="dark"
+
+                disabled={isSubmitting}
+
+              />
+
+
               {submitError ? (
                 <p className="mcv-modal-submit-error" role="alert">
                   {submitError}
@@ -534,13 +554,11 @@ function ManuVolunteerQualificationModalInner({
                 </button>
               </div>
               <div className="mcv-modal-form-footer">
-                <p className="mcv-modal-privacy-notice">
-                  We&apos;ll use your details to show your field offer, respond to your enquiry and
-                  manage your Manu Field Crew application.{' '}
-                  <Link href="/privacy-policy" className="mcv-modal-privacy-link">
-                    Privacy Policy
-                  </Link>
-                </p>
+                <EnquiryPrivacyNotice
+                  className="mcv-modal-privacy-notice"
+                  linkClassName="mcv-modal-privacy-link"
+                  shownAtRef={privacyNoticeShownAtRef}
+                />
                 <p className="mcv-modal-note">No commitment required.</p>
               </div>
             </form>

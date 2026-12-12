@@ -2,16 +2,20 @@
 
 import { useRef, useState, type FormEvent } from 'react'
 
+import { EnquiryPrivacyNotice } from '@/components/EnquiryPrivacyNotice'
+import { MarketingConsentField } from '@/components/MarketingConsentField'
 import {
   PhoneInput,
   PHONE_INPUT_CLASS_PRESETS,
 } from '@/components/phone/PhoneInput'
 import type { WonderBeyondEnquiryPayload } from '@/lib/enquiryPayload'
+import { buildMarketingConsentInput, type MarketingConsentSelection } from '@/lib/marketingConsent'
 import {
   suggestCountryFromBrowser,
   validateAndBuildPhonePayload,
   validatePhone,
 } from '@/lib/phone'
+import { PRIVACY_NOTICE_VERSION } from '@/lib/privacyNotice'
 import { submitEnquiry } from '@/lib/submitEnquiry'
 import {
   readWbtwCampaignQueryParams,
@@ -88,6 +92,7 @@ function isValidEmail(value: string): boolean {
 function buildLeadPayload(
   form: FormState,
   contactChannel: WonderBeyondEnquiryPayload['contactChannel'],
+  privacyNoticeShownAt: string,
 ): WonderBeyondEnquiryPayload {
   const phoneResult = validateAndBuildPhonePayload({
     countryId: form.countryId,
@@ -122,7 +127,14 @@ function buildLeadPayload(
     gclid: campaign.gclid,
     gbraid: campaign.gbraid,
     wbraid: campaign.wbraid,
+    privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
+    privacyNoticeShownAt,
   }
+}
+
+function hasValidPhone(form: FormState): boolean {
+  const result = validateAndBuildPhonePayload({ countryId: form.countryId, customCode: form.customCode, phone: form.phone })
+  return result.ok && Boolean(result.fields.phone)
 }
 
 function classifyValidationErrors(errors: FieldErrors): {
@@ -240,6 +252,8 @@ function WonderTravelFitModalInner({
   const [whatsappUrl, setWhatsappUrl] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [marketingSelection, setMarketingSelection] = useState<MarketingConsentSelection | null>(null)
+  const privacyNoticeShownAtRef = useRef<string | null>(null)
   const formStartTrackedRef = useRef(false)
 
   const noteFormStart = (firstField: string) => {
@@ -304,7 +318,10 @@ function WonderTravelFitModalInner({
     setIsSubmitting(true)
 
     try {
-      const result = await submitEnquiry(buildLeadPayload(form, contactChannel))
+      const result = await submitEnquiry(
+        buildLeadPayload(form, contactChannel, privacyNoticeShownAtRef.current ?? new Date().toISOString()),
+        { marketingConsent: buildMarketingConsentInput(marketingSelection) },
+      )
       if (!result.ok) {
         setSubmitError(SAVE_ERROR_MESSAGE)
         trackWbtwSubmitError({
@@ -545,6 +562,14 @@ function WonderTravelFitModalInner({
                 </label>
               </div>
 
+              <MarketingConsentField
+                value={marketingSelection}
+                onChange={setMarketingSelection}
+                whatsappAvailable={hasValidPhone(form)}
+                theme="dark"
+                disabled={isSubmitting}
+              />
+
               {submitError ? (
                 <div className="wbtw-form-submit-error" role="alert">
                   <p>{submitError}</p>
@@ -579,6 +604,10 @@ function WonderTravelFitModalInner({
               </div>
             </form>
 
+            <EnquiryPrivacyNotice
+              className="wbtw-modal-note wbtw-modal-privacy-note"
+              shownAtRef={privacyNoticeShownAtRef}
+            />
             <p className="wbtw-modal-note">No commitment required.</p>
           </>
         ) : null}

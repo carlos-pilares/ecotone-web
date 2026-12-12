@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
@@ -8,12 +7,16 @@ import {
   PhoneInput,
   PHONE_INPUT_CLASS_PRESETS,
 } from '@/components/phone/PhoneInput'
+import { EnquiryPrivacyNotice } from '@/components/EnquiryPrivacyNotice'
+import { MarketingConsentField } from '@/components/MarketingConsentField'
 import type { ManuConservationVolunteerEnquiryPayload } from '@/lib/enquiryPayload'
+import { buildMarketingConsentInput, type MarketingConsentSelection } from '@/lib/marketingConsent'
 import {
   suggestCountryFromBrowser,
   validateAndBuildPhonePayload,
   validatePhone,
 } from '@/lib/phone'
+import { PRIVACY_NOTICE_VERSION } from '@/lib/privacyNotice'
 import { submitEnquiry } from '@/lib/submitEnquiry'
 import { readMcvCampaignQueryParams } from '@/lib/trackMcvAnalytics'
 import {
@@ -35,7 +38,6 @@ import {
   MFC2027_DURATION,
   MFC2027_GROUP_SIZE_OPTIONS,
   MFC2027_LANDING_PATH,
-  MFC2027_PRIVACY_NOTICE_VERSION,
   MFC2027_RESULT_PATH,
   MFC2027_SESSION_KEY,
   MFC2027_SOURCE,
@@ -123,7 +125,7 @@ function buildLeadPayload(
     discountPercent: 0,
     offerPrice: MFC2027_BASE_PRICE,
     duration: MFC2027_DURATION,
-    privacyNoticeVersion: MFC2027_PRIVACY_NOTICE_VERSION,
+    privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
     privacyNoticeShownAt,
   }
 }
@@ -142,6 +144,11 @@ function validateForm(form: FormState): FieldErrors {
   })
   if (phoneError) errors.phone = phoneError
   return errors
+}
+
+function hasValidPhone(form: FormState): boolean {
+  const result = validateAndBuildPhonePayload({ countryId: form.countryId, customCode: form.customCode, phone: form.phone })
+  return result.ok && Boolean(result.fields.phone)
 }
 
 function RequiredMark() {
@@ -205,6 +212,7 @@ function Mfc2027LeadModalInner({
   const [errors, setErrors] = useState<FieldErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [marketingSelection, setMarketingSelection] = useState<MarketingConsentSelection | null>(null)
   const formStartTrackedRef = useRef(false)
 
   useEffect(() => {
@@ -218,11 +226,6 @@ function Mfc2027LeadModalInner({
     trackMfc2027FormStart({ opened_from: openedFrom })
   }
 
-  useEffect(() => {
-    if (!privacyNoticeShownAtRef.current) {
-      privacyNoticeShownAtRef.current = new Date().toISOString()
-    }
-  }, [])
 
   useEffect(() => {
     const t = window.setTimeout(() => closeRef.current?.focus(), 0)
@@ -292,7 +295,9 @@ function Mfc2027LeadModalInner({
     setIsSubmitting(true)
     setSubmitError('')
     try {
-      const result = await submitEnquiry(buildLeadPayload(form, privacyNoticeShownAt))
+      const result = await submitEnquiry(buildLeadPayload(form, privacyNoticeShownAt), {
+        marketingConsent: buildMarketingConsentInput(marketingSelection),
+      })
       if (!result.ok) {
         setSubmitError(SAVE_ERROR_MESSAGE)
         trackMfc2027SubmitError({ error_type: 'api_error' })
@@ -510,6 +515,21 @@ function Mfc2027LeadModalInner({
                   </label>
                 </div>
 
+                <MarketingConsentField
+
+                  value={marketingSelection}
+
+                  onChange={setMarketingSelection}
+
+                  whatsappAvailable={hasValidPhone(form)}
+
+                  theme="dark"
+
+                  disabled={isSubmitting}
+
+                />
+
+
                 {submitError ? (
                   <p className="mcv-modal-submit-error" role="alert">
                     {submitError}
@@ -522,14 +542,11 @@ function Mfc2027LeadModalInner({
                   </button>
                 </div>
                 <div className="mcv-modal-form-footer">
-                  <p className="mcv-modal-privacy-notice">
-                    We&apos;ll use your details to share the programme and help you plan your
-                    experience.{' '}
-                    <Link href="/privacy-policy" className="mcv-modal-privacy-link">
-                      Privacy Policy
-                    </Link>
-                    .
-                  </p>
+                  <EnquiryPrivacyNotice
+                    className="mcv-modal-privacy-notice"
+                    linkClassName="mcv-modal-privacy-link"
+                    shownAtRef={privacyNoticeShownAtRef}
+                  />
                   <p className="mcv-modal-note">No commitment required.</p>
                 </div>
               </form>

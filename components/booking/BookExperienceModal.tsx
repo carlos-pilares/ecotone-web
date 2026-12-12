@@ -3,11 +3,15 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 
 import type { ExperienceBookingSummary } from '@/components/booking/types'
+import { EnquiryPrivacyNotice } from '@/components/EnquiryPrivacyNotice'
+import { MarketingConsentField } from '@/components/MarketingConsentField'
 import type { ExperienceModalCopy } from '@/lib/bookingModalCopy'
 import { effectiveWhatsappNumber } from '@/lib/bookingModalCopy'
 import type { ContactChannelSlug } from '@/lib/bookingModalUrl'
 import { buildWaMeLink } from '@/lib/bookingWhatsapp'
 import { CTA_IDS } from '@/lib/ctaIds'
+import { buildMarketingConsentInput, type MarketingConsentSelection } from '@/lib/marketingConsent'
+import { PRIVACY_NOTICE_VERSION } from '@/lib/privacyNotice'
 import { submitEnquiryInBackground } from '@/lib/submitEnquiry'
 import { trackWhatsappClick } from '@/lib/trackWhatsappClick'
 
@@ -69,6 +73,8 @@ export function BookExperienceModal({
   const [emailMessage, setEmailMessage] = useState('')
   const [emailErr, setEmailErr] = useState('')
   const [emailThanks, setEmailThanks] = useState(false)
+  const [marketingSelection, setMarketingSelection] = useState<MarketingConsentSelection | null>(null)
+  const privacyNoticeShownAtRef = useRef<string | null>(null)
 
   const [nameErr, setNameErr] = useState('')
   const [dateErr, setDateErr] = useState('')
@@ -198,7 +204,9 @@ export function BookExperienceModal({
       emailMessage: emailMessage.trim(),
       experienceSummary: summary,
       pageUrl: typeof window !== 'undefined' ? window.location.href : '',
-    })
+      privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
+      privacyNoticeShownAt: privacyNoticeShownAtRef.current ?? new Date().toISOString(),
+    }, { marketingConsent: buildMarketingConsentInput(marketingSelection) })
     setEmailErr('')
     onEmailThankYou?.()
     setEmailThanks(true)
@@ -214,6 +222,7 @@ export function BookExperienceModal({
     copy.emailInvalidMessage,
     v.emailRequired,
     onEmailThankYou,
+    marketingSelection,
   ])
 
   const handleWaClick = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -441,6 +450,7 @@ export function BookExperienceModal({
                       onChange={(e) => setEmailMessage(e.target.value)}
                     />
                   </div>
+                  <MarketingConsentField value={marketingSelection} onChange={setMarketingSelection} whatsappAvailable={false} />
                 </div>
               ) : null}
 
@@ -467,6 +477,7 @@ export function BookExperienceModal({
                       {selectedContact.ctaLabel}
                     </button>
                     <p className="ecotone-book-footer-note">{selectedContact.endMessage}</p>
+                    <EnquiryPrivacyNotice className="ecotone-book-footer-note ecotone-book-privacy-note" shownAtRef={privacyNoticeShownAtRef} />
                   </>
                 ) : null}
               </div>
