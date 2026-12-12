@@ -3,10 +3,11 @@
  *
  * Reads Raw_Leads (LEAD ID, DATE & TIME, RAW PAYLOAD and follow-up TRAVEL DATE / MESSAGE),
  * rebuilds each CRM row with the same mapping as the live route, skips enquiry IDs that already
- * exist in the CRM and appends only the missing ones. Touches Google Sheets only — never Resend,
- * Brevo or Make — and never writes to Raw_Leads.
+ * exist in the CRM and posts only the missing ones through the LockService ingest endpoint.
+ * Touches Google Sheets for reads only — never Resend, Brevo or Make — and never writes to
+ * Raw_Leads or falls back to direct Sheets writes for inserts.
  *
- * Uses the same header-anchored append helper as live ingestion (`appendCrmRawEnquiryRows`).
+ * Uses the same ingest helper as live ingestion (`writeCrmRawEnquiryRow`).
  *
  * Dry run (default):  npx tsx --env-file=.env.local scripts/crmBackfillFromRawLeads.ts
  * Apply:              npx tsx --env-file=.env.local scripts/crmBackfillFromRawLeads.ts --apply
@@ -17,13 +18,13 @@ import { google } from 'googleapis'
 import {
   CRM_RAW_ENQUIRIES_HEADERS,
   DEFAULT_CRM_SHEET_TAB,
-  appendCrmRawEnquiryRows,
   buildCrmRawEnquiryRecord,
+  createCrmIngestClient,
   crmFieldsForFixedTravelDate,
   crmFieldsForOtherDates,
   crmRecordToRow,
+  writeCrmRawEnquiryRow,
   type CrmCellValue,
-  type CrmSheetValuesApi,
   validateCrmHeaderRow,
 } from '../lib/crmRawEnquiries'
 import {
@@ -35,8 +36,7 @@ import {
 import { parseEnquiryPayload } from '../lib/enquiryPayload'
 import { normalizeEnquiryToLead } from '../lib/normalizedLead'
 
-const APPEND_CHUNK = 200
-const CHUNK_TIMEOUT_MS = 60_000
+const ROW_TIMEOUT_MS = 30_000
 
 function arg(name: string): string | undefined {
   const prefix = `--${name}=`
@@ -54,20 +54,6 @@ function toIso(cell: string): string {
   return Number.isNaN(parsed.getTime()) ? cell : parsed.toISOString()
 }
 
-function deadlineFrom(timeoutMs: number) {
-  const endsAt = Date.now() + timeoutMs
-  return {
-    remaining: () => Math.max(1, endsAt - Date.now()),
-    race<T>(promise: Promise<T>): Promise<T> {
-      let timer: ReturnType<typeof setTimeout> | undefined
-      const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('crm_timeout')), Math.max(1, endsAt - Date.now()))
-      })
-      return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
-    },
-  }
-}
-
 async function main() {
   const apply = process.argv.includes('--apply')
   const since = arg('since')
@@ -79,11 +65,7 @@ async function main() {
     scopes: ['https://www.googleapis.com/auth/spreadsheets'],
   })
   const values = google.sheets({ version: 'v4', auth }).spreadsheets.values
-  const api: CrmSheetValuesApi = {
-    get: async (params, options) => values.get(params, options),
-    append: async (params, options) => values.append(params, options),
-    batchUpdate: async (params, options) => values.batchUpdate(params, options),
-  }
+  const ingest = createCrmIngestClient(process.env)
 
   const sourceId = requireEnv('GOOGLE_SPREADSHEET_ID')
   const sourceTab = resolveNormalizedSheetTabName()
@@ -192,26 +174,21 @@ async function main() {
   if (!apply || toAppend.length === 0) return
 
   let appended = 0
-  for (let i = 0; i < toAppend.length; i += APPEND_CHUNK) {
-    const chunk = toAppend.slice(i, i + APPEND_CHUNK)
-    const verifyIds = chunk.map((r) => String(r[0] ?? '').trim())
-    const result = await appendCrmRawEnquiryRows(
-      api,
-      crmId,
-      crmTab,
-      chunk,
-      deadlineFrom(CHUNK_TIMEOUT_MS),
-      { verifyEnquiryIds: verifyIds },
-    )
-    if (result.status !== 'appended') {
-      throw new Error(
-        `CRM backfill ${result.status}: ${result.detail} tableRange=${JSON.stringify(result.tableRange)} updatedRange=${JSON.stringify(result.updatedRange)}`,
-      )
+  for (const row of toAppend) {
+    const enquiryId = String(row[0] ?? '').trim()
+    const result = await writeCrmRawEnquiryRow(ingest, row, {
+      timeoutMs: ROW_TIMEOUT_MS,
+      expectedEnquiryId: enquiryId,
+    })
+    if (result.status === 'rejected') {
+      throw new Error(`CRM backfill rejected: ${result.error} enquiryId=${enquiryId}`)
     }
-    console.log(
-      `[crm/backfill] appended chunk rows=${chunk.length} startRow=${result.rowNumber} tableRange=${JSON.stringify(result.tableRange)} updatedRange=${JSON.stringify(result.updatedRange)}`,
-    )
-    appended += chunk.length
+    if (result.status === 'duplicate') {
+      console.log(`[crm/backfill] duplicate enquiryId=${enquiryId} row=${result.rowNumber ?? ''}`)
+      continue
+    }
+    console.log(`[crm/backfill] inserted enquiryId=${enquiryId} row=${result.rowNumber}`)
+    appended++
   }
   console.log(`Appended ${appended} row(s) to ${crmTab}.`)
 }

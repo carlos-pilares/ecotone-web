@@ -78,13 +78,20 @@ export type CrmUpdatableFields = Partial<Record<CrmUpdatableField, string>>
 export type CrmConfig =
   | {
       enabled: false
-      reason: 'not_enabled' | 'missing_spreadsheet_id' | 'non_production_not_allowed'
+      reason:
+        | 'not_enabled'
+        | 'missing_spreadsheet_id'
+        | 'missing_ingest_url'
+        | 'missing_ingest_secret'
+        | 'non_production_not_allowed'
       environment: string
     }
   | {
       enabled: true
       spreadsheetId: string
       sheetTab: string
+      ingestUrl: string
+      ingestSecret: string
       environment: string
       /** Outside production only synthetic test enquiries may reach the CRM. */
       requireSyntheticEmail: boolean
@@ -101,6 +108,14 @@ export function resolveCrmConfig(env: CrmEnv = process.env): CrmConfig {
   if (!spreadsheetId) {
     return { enabled: false, reason: 'missing_spreadsheet_id', environment }
   }
+  const ingestUrl = env.CRM_INGEST_URL?.trim()
+  if (!ingestUrl) {
+    return { enabled: false, reason: 'missing_ingest_url', environment }
+  }
+  const ingestSecret = env.CRM_INGEST_SECRET?.trim()
+  if (!ingestSecret) {
+    return { enabled: false, reason: 'missing_ingest_secret', environment }
+  }
   const isProduction = environment === 'production'
   if (!isProduction && env.CRM_ALLOW_NON_PRODUCTION?.trim() !== 'true') {
     return { enabled: false, reason: 'non_production_not_allowed', environment }
@@ -109,6 +124,8 @@ export function resolveCrmConfig(env: CrmEnv = process.env): CrmConfig {
     enabled: true,
     spreadsheetId,
     sheetTab: env.CRM_SHEET_TAB?.trim() || DEFAULT_CRM_SHEET_TAB,
+    ingestUrl,
+    ingestSecret,
     environment,
     requireSyntheticEmail: !isProduction,
   }
@@ -381,13 +398,40 @@ export function ensureCrmRowWidth(row: readonly CrmCellValue[]): CrmCellValue[] 
   return out
 }
 
-/**
- * Header-anchored append search range. `values.append` finds the logical table containing this
- * range and writes after it starting at that table's first column — anchoring on A1:AG1 keeps
- * writes under column A even when disconnected islands exist further down the sheet.
- */
+/** @deprecated Prefer atomic insertDimension writes; kept for callers/tests that still reference it. */
 export function crmHeaderAnchoredAppendRange(sheetTab: string): string {
   return `${quoteSheetTabForA1(sheetTab)}!A1:${LAST_COLUMN}1`
+}
+
+/** Map a CRM cell to Sheets `userEnteredValue` (numbers stay numeric; everything else is a string). */
+export function crmCellToUserEnteredValue(
+  cell: CrmCellValue,
+): { numberValue: number } | { stringValue: string } {
+  if (typeof cell === 'number' && Number.isFinite(cell)) return { numberValue: cell }
+  return { stringValue: cell == null ? '' : String(cell) }
+}
+
+/**
+ * 1-based last row in column A that holds a non-empty enquiry_id.
+ * Returns 1 when only the header is present (next write goes to row 2).
+ * Prefers absolute row maps from `getEnquiryColumnA`; falls back to values.get-style arrays.
+ */
+export function lastOccupiedEnquiryRowFromColumnA(
+  columnA: unknown[][] | Map<number, string> | null | undefined,
+): number {
+  if (columnA instanceof Map) {
+    let last = 1
+    for (const [rowNumber, value] of columnA) {
+      if (rowNumber > 1 && String(value ?? '').trim()) last = Math.max(last, rowNumber)
+    }
+    return last
+  }
+  const rows = columnA ?? []
+  let last = 1
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i]?.[0] ?? '').trim()) last = i + 1
+  }
+  return last
 }
 
 const MONTHS: Record<string, number> = {
@@ -442,35 +486,21 @@ export function parseFixedDepartureRange(
 
 type RequestOptions = { timeout?: number }
 
-/** Subset of the Sheets `values.append` response used for alignment checks and logging. */
-export type CrmAppendApiResponse = {
-  data?: {
-    tableRange?: string | null
-    updates?: {
-      updatedRange?: string | null
-      updatedRows?: number | null
-      updatedColumns?: number | null
-      updatedCells?: number | null
-    } | null
-  }
+export type CrmSheetProperties = {
+  sheetId: number
+  /** Current grid row capacity (including empty rows). */
+  rowCount: number
 }
 
-/** Minimal subset of `sheets.spreadsheets.values` used here (allows an in-memory fake in tests). */
+/**
+ * Sheets client used by CRM follow-up updates (and optional read helpers).
+ * New-row ingestion goes through the LockService HTTP ingest endpoint — never Sheets writes.
+ */
 export type CrmSheetValuesApi = {
   get(
     params: { spreadsheetId: string; range: string },
     options?: RequestOptions,
   ): Promise<{ data: { values?: unknown[][] | null } }>
-  append(
-    params: {
-      spreadsheetId: string
-      range: string
-      valueInputOption: 'RAW'
-      insertDataOption: 'INSERT_ROWS'
-      requestBody: { values: CrmCellValue[][] }
-    },
-    options?: RequestOptions,
-  ): Promise<CrmAppendApiResponse>
   batchUpdate(
     params: {
       spreadsheetId: string
@@ -481,6 +511,18 @@ export type CrmSheetValuesApi = {
     },
     options?: RequestOptions,
   ): Promise<unknown>
+  getSheetProperties(
+    params: { spreadsheetId: string; sheetTab: string },
+    options?: RequestOptions,
+  ): Promise<CrmSheetProperties>
+  /**
+   * Column A values keyed by absolute 1-based sheet row (header = row 1).
+   * Uses grid data so empty middle rows cannot collapse indices the way values.get A:A can.
+   */
+  getEnquiryColumnA(
+    params: { spreadsheetId: string; sheetTab: string },
+    options?: RequestOptions,
+  ): Promise<{ sheetId: number; rowCount: number; columnA: Map<number, string> }>
 }
 
 export function createCrmSheetValuesApi(env: CrmEnv = process.env): CrmSheetValuesApi {
@@ -493,11 +535,172 @@ export function createCrmSheetValuesApi(env: CrmEnv = process.env): CrmSheetValu
     key: privateKey.replace(/\\n/g, '\n'),
     scopes: ['https://www.googleapis.com/auth/spreadsheets'],
   })
-  const values = google.sheets({ version: 'v4', auth }).spreadsheets.values
+  const sheetsApi = google.sheets({ version: 'v4', auth })
+  const values = sheetsApi.spreadsheets.values
+
+  async function getEnquiryColumnA(
+    { spreadsheetId, sheetTab }: { spreadsheetId: string; sheetTab: string },
+    options?: RequestOptions,
+  ) {
+    const wanted = sheetTab.trim()
+    const res = await sheetsApi.spreadsheets.get(
+      {
+        spreadsheetId,
+        ranges: [`${quoteSheetTabForA1(wanted)}!A:A`],
+        includeGridData: true,
+        fields:
+          'sheets(properties(sheetId,title,gridProperties(rowCount)),data(startRow,rowData(values(formattedValue))))',
+      },
+      options,
+    )
+    const sheet = res.data.sheets?.find((s) => (s.properties?.title ?? '') === wanted)
+    const sheetId = sheet?.properties?.sheetId
+    const rowCount = sheet?.properties?.gridProperties?.rowCount
+    if (sheetId == null || rowCount == null) {
+      throw new Error(`CRM sheet tab not found: ${JSON.stringify(sheetTab)}`)
+    }
+    const columnA = new Map<number, string>()
+    for (const block of sheet?.data ?? []) {
+      const startRow = block.startRow ?? 0
+      const rowData = block.rowData ?? []
+      for (let i = 0; i < rowData.length; i++) {
+        const value = String(rowData[i]?.values?.[0]?.formattedValue ?? '').trim()
+        columnA.set(startRow + i + 1, value)
+      }
+    }
+    return { sheetId, rowCount, columnA }
+  }
+
   return {
     get: async (params, options) => values.get(params, options),
-    append: async (params, options) => values.append(params, options),
     batchUpdate: async (params, options) => values.batchUpdate(params, options),
+    getSheetProperties: async ({ spreadsheetId, sheetTab }, options) => {
+      const ctx = await getEnquiryColumnA({ spreadsheetId, sheetTab }, options)
+      return { sheetId: ctx.sheetId, rowCount: ctx.rowCount }
+    },
+    getEnquiryColumnA,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// LockService HTTP ingest (new-row writes — no direct Sheets writes)
+// ---------------------------------------------------------------------------
+
+export type CrmIngestSuccessStatus = 'inserted' | 'duplicate'
+
+export type CrmIngestServiceResult =
+  | {
+      ok: true
+      status: CrmIngestSuccessStatus
+      enquiry_id: string
+      row: number
+    }
+  | { ok: false; error: string }
+
+export class CrmIngestResponseError extends Error {
+  readonly errorCode: string
+  constructor(errorCode: string) {
+    super(`crm_ingest_${errorCode}`)
+    this.errorCode = errorCode
+  }
+}
+
+/** Validate the Apps Script JSON body. HTTP 200 alone is not success. */
+export function parseCrmIngestServiceResponse(data: unknown): CrmIngestServiceResult {
+  if (!data || typeof data !== 'object') {
+    return { ok: false, error: 'invalid_response' }
+  }
+  const body = data as Record<string, unknown>
+  if (body.ok === true) {
+    const status = body.status
+    if (status !== 'inserted' && status !== 'duplicate') {
+      return { ok: false, error: 'invalid_response_status' }
+    }
+    const enquiryId = typeof body.enquiry_id === 'string' ? body.enquiry_id.trim() : ''
+    if (!enquiryId) return { ok: false, error: 'invalid_response_enquiry_id' }
+    const row = typeof body.row === 'number' && Number.isFinite(body.row) ? body.row : Number(body.row)
+    if (!Number.isInteger(row) || row < 2) return { ok: false, error: 'invalid_response_row' }
+    return { ok: true, status, enquiry_id: enquiryId, row }
+  }
+  if (body.ok === false) {
+    const error = typeof body.error === 'string' && body.error.trim() ? body.error.trim() : 'unknown_error'
+    return { ok: false, error }
+  }
+  return { ok: false, error: 'invalid_response' }
+}
+
+export type CrmIngestClient = {
+  postRow(row: CrmCellValue[], options?: { timeoutMs?: number }): Promise<CrmIngestServiceResult>
+}
+
+/**
+ * Apps Script web apps respond with HTTP 302 to a googleusercontent echo URL.
+ * The POST is processed on the first hop; the JSON body is retrieved with GET on the redirect.
+ * Standard fetch redirect-follow may re-POST and get 405 — handle redirects manually.
+ */
+export async function fetchCrmIngestJson(
+  ingestUrl: string,
+  payload: unknown,
+  options: { timeoutMs: number; fetchImpl?: typeof fetch } = { timeoutMs: DEFAULT_INGEST_TIMEOUT_MS },
+): Promise<unknown> {
+  const fetchImpl = options.fetchImpl ?? fetch
+  const body = JSON.stringify(payload)
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), Math.max(1, options.timeoutMs))
+  try {
+    const first = await fetchImpl(ingestUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body,
+      redirect: 'manual',
+      signal: controller.signal,
+    })
+    let response = first
+    if ([301, 302, 303, 307, 308].includes(first.status)) {
+      const location = first.headers.get('location')
+      if (!location) throw new Error('crm_ingest_missing_redirect')
+      // Apps Script: consume the echo URL with GET (POST already applied).
+      response = await fetchImpl(location, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        redirect: 'follow',
+        signal: controller.signal,
+      })
+    }
+    const text = await response.text()
+    try {
+      return JSON.parse(text) as unknown
+    } catch {
+      throw new Error(`crm_ingest_non_json httpStatus=${response.status}`)
+    }
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') throw new CrmTimeoutError()
+    throw error
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export function createCrmIngestClient(
+  env: CrmEnv = process.env,
+  options: { fetchImpl?: typeof fetch } = {},
+): CrmIngestClient {
+  const config = resolveCrmConfig(env)
+  if (!config.enabled) throw new Error(`CRM ingest disabled: ${config.reason}`)
+  const { ingestUrl, ingestSecret } = config
+  return {
+    async postRow(row, postOptions) {
+      const values = ensureCrmRowWidth(row)
+      if (values.length !== CRM_RAW_ENQUIRIES_COLUMN_COUNT) {
+        return { ok: false, error: 'invalid_row_width' }
+      }
+      const raw = await fetchCrmIngestJson(
+        ingestUrl,
+        { token: ingestSecret, row: values },
+        { timeoutMs: postOptions?.timeoutMs ?? DEFAULT_INGEST_TIMEOUT_MS, fetchImpl: options.fetchImpl },
+      )
+      return parseCrmIngestServiceResponse(raw)
+    },
   }
 }
 
@@ -514,7 +717,7 @@ export function validateCrmHeaderRow(row: unknown[] | undefined): CrmHeaderValid
   return { ok: true }
 }
 
-class CrmTimeoutError extends Error {
+export class CrmTimeoutError extends Error {
   constructor() {
     super('crm_timeout')
   }
@@ -559,192 +762,79 @@ async function findEnquiryRows(
   enquiryId: string,
   deadline: Deadline,
 ): Promise<number[]> {
-  const res = await deadline.race(
-    api.get(
-      { spreadsheetId, range: `${quoteSheetTabForA1(sheetTab)}!A:A` },
+  const ctx = await deadline.race(
+    api.getEnquiryColumnA(
+      { spreadsheetId, sheetTab },
       { timeout: deadline.remaining() },
     ),
   )
-  const rows = res.data.values ?? []
   const matches: number[] = []
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i]?.[0] ?? '').trim() === enquiryId) matches.push(i + 1)
+  for (const [rowNumber, value] of ctx.columnA) {
+    if (rowNumber > 1 && value === enquiryId) matches.push(rowNumber)
   }
-  return matches
+  return matches.sort((a, b) => a - b)
 }
 
 export type CrmAppendResult =
-  | {
-      status: 'appended'
-      rowNumber: number
-      tableRange: string
-      updatedRange: string
-    }
+  | { status: 'appended'; rowNumber: number }
   | { status: 'duplicate'; rowNumber?: number }
-  | { status: 'header_mismatch'; detail: string }
-  | { status: 'misaligned'; detail: string; tableRange: string; updatedRange: string }
-  | { status: 'verify_failed'; detail: string; tableRange: string; updatedRange: string }
-
-/** Parse the first cell of a Sheets A1 `updatedRange` (e.g. `Raw_Enquiries!AF15:BL15`). */
-export function parseCrmUpdatedRangeStart(
-  updatedRange: string | null | undefined,
-): { column: string; row: number } | null {
-  if (!updatedRange) return null
-  const match = updatedRange.match(/!([A-Z]+)(\d+)/)
-  if (!match) return null
-  return { column: match[1]!, row: Number(match[2]) }
-}
+  | { status: 'rejected'; error: string }
 
 /**
- * A successful CRM append must land in column A and cover the full schema through AG.
- * Anything else is treated as a hard failure — never reported as appended.
+ * Shared CRM write primitive for live ingest, backfill and future sources.
+ * Posts one complete 33-field row to the LockService Apps Script ingest endpoint.
+ * Never falls back to direct Google Sheets writes.
  */
-export function validateCrmAppendUpdatedRange(
-  updatedRange: string | null | undefined,
-  rowCount: number,
-): { ok: true; rowNumber: number } | { ok: false; detail: string } {
-  if (!updatedRange?.trim()) return { ok: false, detail: 'missing_updated_range' }
-  const start = parseCrmUpdatedRangeStart(updatedRange)
-  if (!start) return { ok: false, detail: `unparseable_updated_range=${JSON.stringify(updatedRange)}` }
-  if (start.column !== 'A') {
-    return { ok: false, detail: `start_column=${start.column} expected=A` }
-  }
-  const end = updatedRange.match(/:([A-Z]+)(\d+)\s*$/)
-  if (!end) {
-    return { ok: false, detail: 'missing_updated_range_end' }
-  }
-  const endColumn = end[1]!
-  const endRow = Number(end[2])
-  if (endColumn !== LAST_COLUMN) {
-    return { ok: false, detail: `end_column=${endColumn} expected=${LAST_COLUMN}` }
-  }
-  if (endRow !== start.row + rowCount - 1) {
+export async function writeCrmRawEnquiryRow(
+  client: CrmIngestClient,
+  row: CrmCellValue[],
+  options: { timeoutMs?: number; expectedEnquiryId?: string } = {},
+): Promise<CrmAppendResult> {
+  const values = ensureCrmRowWidth(row)
+  const enquiryId =
+    options.expectedEnquiryId ?? String(values[0] ?? '').trim()
+  const result = await client.postRow(values, { timeoutMs: options.timeoutMs })
+  if (!result.ok) return { status: 'rejected', error: result.error }
+  if (enquiryId && result.enquiry_id !== enquiryId) {
     return {
-      ok: false,
-      detail: `row_span_mismatch startRow=${start.row} endRow=${endRow} rowCount=${rowCount}`,
+      status: 'rejected',
+      error: `enquiry_id_mismatch expected=${enquiryId} got=${result.enquiry_id}`,
     }
   }
-  return { ok: true, rowNumber: start.row }
+  if (result.status === 'duplicate') {
+    return { status: 'duplicate', rowNumber: result.row }
+  }
+  return { status: 'appended', rowNumber: result.row }
 }
 
-type CrmAppendRowsResult =
-  | {
-      status: 'appended'
-      rowNumber: number
-      tableRange: string
-      updatedRange: string
-    }
-  | { status: 'misaligned'; detail: string; tableRange: string; updatedRange: string }
-  | { status: 'verify_failed'; detail: string; tableRange: string; updatedRange: string }
-
-/**
- * Shared header-anchored RAW append used by live ingest and backfill.
- * Always writes complete 33-column rows; rejects misaligned `updatedRange`; verifies column A.
- */
-export async function appendCrmRawEnquiryRows(
-  api: CrmSheetValuesApi,
-  spreadsheetId: string,
-  sheetTab: string,
+/** @deprecated Prefer writeCrmRawEnquiryRow — posts a single row via the ingest service. */
+export async function writeCrmRawEnquiryRows(
+  client: CrmIngestClient,
   rows: CrmCellValue[][],
-  deadline: Deadline,
-  options: { verifyEnquiryIds?: string[] } = {},
-): Promise<CrmAppendRowsResult> {
-  if (rows.length === 0) {
-    return { status: 'verify_failed', detail: 'empty_rows', tableRange: '', updatedRange: '' }
+  options: { timeoutMs?: number } = {},
+): Promise<CrmAppendResult[]> {
+  const out: CrmAppendResult[] = []
+  for (const row of rows) {
+    out.push(await writeCrmRawEnquiryRow(client, row, { timeoutMs: options.timeoutMs }))
   }
-  const values = rows.map((row) => ensureCrmRowWidth(row))
-  const response = await deadline.race(
-    api.append(
-      {
-        spreadsheetId,
-        range: crmHeaderAnchoredAppendRange(sheetTab),
-        valueInputOption: 'RAW',
-        insertDataOption: 'INSERT_ROWS',
-        requestBody: { values },
-      },
-      { timeout: deadline.remaining() },
-    ),
-  )
-  const tableRange = response.data?.tableRange?.trim() || ''
-  const updatedRange = response.data?.updates?.updatedRange?.trim() || ''
-  const alignment = validateCrmAppendUpdatedRange(updatedRange, values.length)
-  if (!alignment.ok) {
-    return { status: 'misaligned', detail: alignment.detail, tableRange, updatedRange }
-  }
-
-  const verifyIds =
-    options.verifyEnquiryIds ??
-    values.map((row) => String(row[0] ?? '').trim()).filter((id) => id.length > 0)
-  if (verifyIds.length > 0) {
-    const columnA = await deadline.race(
-      api.get(
-        { spreadsheetId, range: `${quoteSheetTabForA1(sheetTab)}!A:A` },
-        { timeout: deadline.remaining() },
-      ),
-    )
-    const present = new Set(
-      (columnA.data.values ?? []).slice(1).map((r) => String(r?.[0] ?? '').trim()).filter(Boolean),
-    )
-    const missing = verifyIds.filter((id) => !present.has(id))
-    if (missing.length > 0) {
-      return {
-        status: 'verify_failed',
-        detail: `enquiry_id_missing_in_column_A missing=${missing.join(',')}`,
-        tableRange,
-        updatedRange,
-      }
-    }
-  }
-
-  return {
-    status: 'appended',
-    rowNumber: alignment.rowNumber,
-    tableRange,
-    updatedRange,
-  }
+  return out
 }
 
-/** Validate headers, skip existing enquiry IDs, then append one RAW row (no formula evaluation). */
+/** Post one CRM record through the LockService ingest service. */
 export async function appendCrmRawEnquiry(
-  api: CrmSheetValuesApi,
-  spreadsheetId: string,
-  sheetTab: string,
+  client: CrmIngestClient,
   record: CrmRawEnquiryRecord,
   timeoutMs: number = DEFAULT_INGEST_TIMEOUT_MS,
 ): Promise<CrmAppendResult> {
-  const deadline = deadlineFrom(timeoutMs)
-  const headers = await readHeaderRow(api, spreadsheetId, sheetTab, deadline)
-  if (!headers.ok) {
-    return {
-      status: 'header_mismatch',
-      detail: `column=${headers.column} expected=${JSON.stringify(headers.expected)} found=${JSON.stringify(headers.found)}`,
-    }
-  }
-  const existing = await findEnquiryRows(api, spreadsheetId, sheetTab, record.enquiry_id, deadline)
-  if (existing.length > 0) return { status: 'duplicate', rowNumber: existing[0] }
-
   try {
-    return await appendCrmRawEnquiryRows(
-      api,
-      spreadsheetId,
-      sheetTab,
-      [crmRecordToRow(record)],
-      deadline,
-      { verifyEnquiryIds: [record.enquiry_id] },
-    )
+    return await writeCrmRawEnquiryRow(client, crmRecordToRow(record), {
+      timeoutMs,
+      expectedEnquiryId: record.enquiry_id,
+    })
   } catch (error) {
     if (!(error instanceof CrmTimeoutError)) throw error
-    // Ambiguous timeout: Google may already have committed. Never append again without checking.
-    const afterTimeout = await findEnquiryRows(
-      api,
-      spreadsheetId,
-      sheetTab,
-      record.enquiry_id,
-      deadlineFrom(Math.min(3000, Math.max(500, deadline.remaining()))),
-    ).catch(() => [] as number[])
-    if (afterTimeout.length > 0) {
-      return { status: 'duplicate', rowNumber: afterTimeout[0] }
-    }
+    // Ambiguous timeout: the service may already have committed under LockService.
+    // Never POST the same row again from this call — return timeout to the safe wrapper.
     throw error
   }
 }
@@ -844,6 +934,7 @@ function describeError(error: unknown): string {
 type SafeDeps = {
   env?: CrmEnv
   createValuesApi?: (env: CrmEnv) => CrmSheetValuesApi
+  createIngestClient?: (env: CrmEnv) => CrmIngestClient
   timeoutMs?: number
 }
 
@@ -863,61 +954,31 @@ export async function ingestCrmRawEnquirySafely(
       return { status: 'skipped', reason: 'non_synthetic_email' }
     }
 
-    const api = (input.createValuesApi ?? createCrmSheetValuesApi)(env)
+    const client = (input.createIngestClient ?? createCrmIngestClient)(env)
     const record = buildCrmRawEnquiryRecord(input.payload, input.lead)
     const result = await appendCrmRawEnquiry(
-      api,
-      config.spreadsheetId,
-      config.sheetTab,
+      client,
       record,
       input.timeoutMs ?? DEFAULT_INGEST_TIMEOUT_MS,
     )
     if (result.status === 'appended') {
       console.info(
-        `${LOG} ingest appended tab=${JSON.stringify(config.sheetTab)} row=${result.rowNumber} tableRange=${JSON.stringify(result.tableRange)} updatedRange=${JSON.stringify(result.updatedRange)} enquiryId=${enquiryId}`,
+        `${LOG} ingest appended tab=${JSON.stringify(config.sheetTab)} row=${result.rowNumber} enquiryId=${enquiryId}`,
       )
     } else if (result.status === 'duplicate') {
       console.info(
         `${LOG} ingest duplicate tab=${JSON.stringify(config.sheetTab)}${result.rowNumber != null ? ` row=${result.rowNumber}` : ''} enquiryId=${enquiryId}`,
       )
-    } else if (result.status === 'header_mismatch') {
-      console.error(
-        `${LOG} ingest header_mismatch ${result.detail} tab=${JSON.stringify(config.sheetTab)} enquiryId=${enquiryId}`,
-      )
-    } else if (result.status === 'misaligned') {
-      console.error(
-        `${LOG} ingest misaligned ${result.detail} tableRange=${JSON.stringify(result.tableRange)} updatedRange=${JSON.stringify(result.updatedRange)} enquiryId=${enquiryId}`,
-      )
     } else {
+      // Service rejected the write — never fall back to Sheets.
       console.error(
-        `${LOG} ingest verify_failed ${result.detail} tableRange=${JSON.stringify(result.tableRange)} updatedRange=${JSON.stringify(result.updatedRange)} enquiryId=${enquiryId}`,
+        `${LOG} ingest rejected error=${result.error} tab=${JSON.stringify(config.sheetTab)} enquiryId=${enquiryId}`,
       )
     }
     return result
   } catch (error) {
     if (error instanceof CrmTimeoutError) {
-      // Final ambiguous-timeout check outside appendCrmRawEnquiry's own recovery window.
-      try {
-        const api = (input.createValuesApi ?? createCrmSheetValuesApi)(env)
-        const config = resolveCrmConfig(env)
-        if (config.enabled) {
-          const rows = await findEnquiryRows(
-            api,
-            config.spreadsheetId,
-            config.sheetTab,
-            enquiryId,
-            deadlineFrom(1000),
-          )
-          if (rows.length > 0) {
-            console.info(
-              `${LOG} ingest duplicate tab=${JSON.stringify(config.sheetTab)} row=${rows[0]} reason=timeout_already_present enquiryId=${enquiryId}`,
-            )
-            return { status: 'duplicate', rowNumber: rows[0] }
-          }
-        }
-      } catch {
-        // Fall through to timeout — do not append again from here.
-      }
+      // Ambiguous: LockService may have committed. Do not POST again from this callback.
       console.error(`${LOG} ingest timeout enquiryId=${enquiryId}`)
       return { status: 'timeout' }
     }

@@ -8,23 +8,25 @@ import {
   CRM_RAW_ENQUIRIES_COLUMN_COUNT,
   CRM_RAW_ENQUIRIES_HEADERS,
   appendCrmRawEnquiry,
-  appendCrmRawEnquiryRows,
   buildCrmRawEnquiryRecord,
+  createCrmIngestClient,
   crmFieldsForFixedTravelDate,
   crmFieldsForOtherDates,
-  crmHeaderAnchoredAppendRange,
   crmRecordToRow,
   ensureCrmRowWidth,
   ingestCrmRawEnquirySafely,
   isSyntheticCrmEnquiry,
   isSyntheticTestEmail,
   mirrorCrmRawEnquiryUpdateSafely,
-  parseCrmUpdatedRangeStart,
+  parseCrmIngestServiceResponse,
   parseFixedDepartureRange,
   resolveCrmConfig,
-  validateCrmAppendUpdatedRange,
+  writeCrmRawEnquiryRow,
+  CrmTimeoutError,
   type CrmCellValue,
   type CrmEnv,
+  type CrmIngestClient,
+  type CrmIngestServiceResult,
   type CrmSheetValuesApi,
 } from '../lib/crmRawEnquiries'
 import { parseEnquiryPayload, type EnquiryPayload } from '../lib/enquiryPayload'
@@ -46,27 +48,26 @@ const ENABLED_ENV = {
   CRM_ALLOW_NON_PRODUCTION: 'true',
   CRM_SPREADSHEET_ID: 'fake-spreadsheet',
   CRM_SHEET_TAB: 'Raw_Enquiries',
+  CRM_INGEST_URL: 'https://script.google.com/macros/s/fake/exec',
+  CRM_INGEST_SECRET: 'test-ingest-secret',
   VERCEL_ENV: 'preview',
 } as CrmEnv
 
 // ---------------------------------------------------------------------------
-// Fake Sheets values API
+// Fake Sheets (follow-ups only) + Fake ingest client
 // ---------------------------------------------------------------------------
 
 class FakeSheet implements CrmSheetValuesApi {
   rows: CrmCellValue[][]
-  appendCalls = 0
+  gridRowCount: number
   batchUpdateCalls = 0
   failWith: Error | null = null
   hang = false
-  /** Simulate Sheets returning a drifted updatedRange (e.g. AF15:BL15). */
-  misalignedAppend = false
-  /** Commit the row then hang before returning — ambiguous timeout after Google success. */
-  hangAfterCommit = false
-  lastAppendRange: string | null = null
+  sheetId = 4242
 
-  constructor(headers: readonly string[] = CRM_RAW_ENQUIRIES_HEADERS) {
+  constructor(headers: readonly string[] = CRM_RAW_ENQUIRIES_HEADERS, gridRowCount = 1000) {
     this.rows = [[...headers]]
+    this.gridRowCount = gridRowCount
   }
 
   private gate() {
@@ -89,47 +90,20 @@ class FakeSheet implements CrmSheetValuesApi {
     throw new Error(`fake: unsupported range ${range}`)
   }
 
-  async append(params: Parameters<CrmSheetValuesApi['append']>[0]) {
+  async getSheetProperties() {
     const blocked = this.gate()
-    if (blocked) return blocked
-    assert.equal(params.valueInputOption, 'RAW')
-    assert.equal(params.insertDataOption, 'INSERT_ROWS')
-    this.lastAppendRange = params.range
-    assert.match(params.range, /!A1:AG1$/)
-    this.appendCalls++
-    const startRow = this.rows.length + 1
-    const values = params.requestBody.values.map((r) => ensureCrmRowWidth(r))
-    for (const row of values) {
-      assert.equal(row.length, CRM_RAW_ENQUIRIES_COLUMN_COUNT)
+    if (blocked) return blocked as never
+    return { sheetId: this.sheetId, rowCount: this.gridRowCount }
+  }
+
+  async getEnquiryColumnA() {
+    const blocked = this.gate()
+    if (blocked) return blocked as never
+    const columnA = new Map<number, string>()
+    for (let i = 0; i < this.rows.length; i++) {
+      columnA.set(i + 1, String(this.rows[i]?.[0] ?? '').trim())
     }
-    if (this.misalignedAppend) {
-      // Do not mutate column A — mirrors a drifted Sheets write that never lands under A.
-      return {
-        data: {
-          tableRange: 'Raw_Enquiries!AF4:AG5',
-          updates: {
-            updatedRange: `Raw_Enquiries!AF${startRow}:BL${startRow + values.length - 1}`,
-            updatedRows: values.length,
-            updatedColumns: CRM_RAW_ENQUIRIES_COLUMN_COUNT,
-            updatedCells: values.length * CRM_RAW_ENQUIRIES_COLUMN_COUNT,
-          },
-        },
-      }
-    }
-    this.rows.push(...values.map((r) => [...r]))
-    if (this.hangAfterCommit) return new Promise<never>(() => {})
-    const endRow = startRow + values.length - 1
-    return {
-      data: {
-        tableRange: `Raw_Enquiries!A1:AG${Math.max(1, startRow - 1)}`,
-        updates: {
-          updatedRange: `Raw_Enquiries!A${startRow}:AG${endRow}`,
-          updatedRows: values.length,
-          updatedColumns: CRM_RAW_ENQUIRIES_COLUMN_COUNT,
-          updatedCells: values.length * CRM_RAW_ENQUIRIES_COLUMN_COUNT,
-        },
-      },
-    }
+    return { sheetId: this.sheetId, rowCount: this.gridRowCount, columnA }
   }
 
   async batchUpdate(params: Parameters<CrmSheetValuesApi['batchUpdate']>[0]) {
@@ -147,6 +121,42 @@ class FakeSheet implements CrmSheetValuesApi {
   cell(enquiryId: string, header: (typeof CRM_RAW_ENQUIRIES_HEADERS)[number]): CrmCellValue | undefined {
     const row = this.rows.find((r, i) => i > 0 && r[0] === enquiryId)
     return row?.[CRM_RAW_ENQUIRIES_HEADERS.indexOf(header)]
+  }
+}
+
+class FakeIngest implements CrmIngestClient {
+  rows: CrmCellValue[][] = [[...CRM_RAW_ENQUIRIES_HEADERS]]
+  postCalls = 0
+  lastToken: string | null = null
+  failWith: Error | null = null
+  hang = false
+  hangAfterCommit = false
+  rejectWith: string | null = null
+  seenSecrets: string[] = []
+
+  async postRow(
+    row: CrmCellValue[],
+    options?: { timeoutMs?: number },
+  ): Promise<CrmIngestServiceResult> {
+    if (this.hang) {
+      await new Promise<void>((_, reject) => {
+        setTimeout(() => reject(new CrmTimeoutError()), Math.max(1, options?.timeoutMs ?? 8000))
+      })
+    }
+    if (this.failWith) return Promise.reject(this.failWith)
+    this.postCalls++
+    const values = ensureCrmRowWidth(row)
+    const enquiryId = String(values[0] ?? '').trim()
+    if (this.rejectWith) return { ok: false, error: this.rejectWith }
+    const existing = this.rows.findIndex((r, i) => i > 0 && r[0] === enquiryId)
+    if (existing >= 0) {
+      if (this.hangAfterCommit) throw new CrmTimeoutError()
+      return { ok: true, status: 'duplicate', enquiry_id: enquiryId, row: existing + 1 }
+    }
+    this.rows.push([...values])
+    const rowNumber = this.rows.length
+    if (this.hangAfterCommit) throw new CrmTimeoutError()
+    return { ok: true, status: 'inserted', enquiry_id: enquiryId, row: rowNumber }
   }
 }
 
@@ -427,11 +437,31 @@ async function main() {
   await test('config gating', () => {
     assert.deepEqual(resolveCrmConfig({}), { enabled: false, reason: 'not_enabled', environment: 'local' })
     assert.equal(resolveCrmConfig({ CRM_INGESTION_ENABLED: 'true' }).enabled, false)
-    const previewNoOptIn = resolveCrmConfig({ CRM_INGESTION_ENABLED: 'true', CRM_SPREADSHEET_ID: 'x', VERCEL_ENV: 'preview' })
+    const previewNoOptIn = resolveCrmConfig({
+      CRM_INGESTION_ENABLED: 'true',
+      CRM_SPREADSHEET_ID: 'x',
+      CRM_INGEST_URL: 'https://example.com',
+      CRM_INGEST_SECRET: 's',
+      VERCEL_ENV: 'preview',
+    })
     assert.equal(previewNoOptIn.enabled, false)
+    const missingUrl = resolveCrmConfig({
+      CRM_INGESTION_ENABLED: 'true',
+      CRM_SPREADSHEET_ID: 'x',
+      CRM_ALLOW_NON_PRODUCTION: 'true',
+      VERCEL_ENV: 'preview',
+    })
+    assert.equal(missingUrl.enabled, false)
+    if (!missingUrl.enabled) assert.equal(missingUrl.reason, 'missing_ingest_url')
     const preview = resolveCrmConfig(ENABLED_ENV)
-    assert.ok(preview.enabled && preview.requireSyntheticEmail)
-    const prod = resolveCrmConfig({ CRM_INGESTION_ENABLED: 'true', CRM_SPREADSHEET_ID: 'x', VERCEL_ENV: 'production' })
+    assert.ok(preview.enabled && preview.requireSyntheticEmail && preview.ingestUrl)
+    const prod = resolveCrmConfig({
+      CRM_INGESTION_ENABLED: 'true',
+      CRM_SPREADSHEET_ID: 'x',
+      CRM_INGEST_URL: 'https://example.com/exec',
+      CRM_INGEST_SECRET: 's',
+      VERCEL_ENV: 'production',
+    })
     assert.ok(prod.enabled && !prod.requireSyntheticEmail && prod.sheetTab === 'Raw_Enquiries')
   })
 
@@ -443,109 +473,78 @@ async function main() {
     assert.ok(!isSyntheticTestEmail('a@example.com.pe'))
   })
 
-  await test('append writes one RAW row; duplicate enquiry_id is skipped', async () => {
-    const sheet = new FakeSheet()
+  await test('ingest service response validation', () => {
+    assert.deepEqual(parseCrmIngestServiceResponse({ ok: true, status: 'inserted', enquiry_id: 'ECO-1', row: 2 }), {
+      ok: true,
+      status: 'inserted',
+      enquiry_id: 'ECO-1',
+      row: 2,
+    })
+    assert.equal(parseCrmIngestServiceResponse({ ok: true, status: 'inserted', enquiry_id: 'ECO-1' }).ok, false)
+    assert.equal(parseCrmIngestServiceResponse({ ok: false, error: 'unauthorized' }).ok, false)
+    assert.equal(parseCrmIngestServiceResponse({ ok: true, status: 'weird', enquiry_id: 'x', row: 2 }).ok, false)
+    assert.equal(parseCrmIngestServiceResponse('nope').ok, false)
+  })
+
+  await test('ingest client posts token+row and never logs the secret', async () => {
+    const bodies: unknown[] = []
+    const client = createCrmIngestClient(ENABLED_ENV, {
+      fetchImpl: (async (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body ?? '{}')))
+        return new Response(JSON.stringify({ ok: true, status: 'inserted', enquiry_id: 'ECO-TEST', row: 2 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }) as typeof fetch,
+    })
+    const result = await client.postRow(ensureCrmRowWidth(['ECO-TEST', ...Array(32).fill('')]))
+    assert.equal(result.ok, true)
+    const body = bodies[0] as { token: string; row: unknown[] }
+    assert.equal(body.token, 'test-ingest-secret')
+    assert.equal(body.row.length, CRM_RAW_ENQUIRIES_COLUMN_COUNT)
+  })
+
+  await test('ingest write inserts; duplicate enquiry_id is reported without a second row', async () => {
+    const ingest = new FakeIngest()
     const { record } = recordFor(wbtw())
-    const first = await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record)
+    const first = await appendCrmRawEnquiry(ingest, record)
     assert.equal(first.status, 'appended')
-    if (first.status === 'appended') {
-      assert.equal(first.rowNumber, 2)
-      assert.match(first.updatedRange, /!A2:AG2$/)
-      assert.equal(sheet.lastAppendRange, 'Raw_Enquiries!A1:AG1')
-    }
-    const second = await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record)
+    if (first.status === 'appended') assert.equal(first.rowNumber, 2)
+    assert.equal(ingest.rows[1]![0], record.enquiry_id)
+    const second = await appendCrmRawEnquiry(ingest, record)
     assert.equal(second.status, 'duplicate')
-    assert.equal(sheet.rows.length, 2)
-    assert.equal(sheet.appendCalls, 1)
+    assert.equal(ingest.rows.length, 2)
+    assert.equal(ingest.postCalls, 2)
   })
 
-  await test('header-anchored range helper and updatedRange alignment guards', () => {
-    assert.equal(crmHeaderAnchoredAppendRange('Raw_Enquiries'), 'Raw_Enquiries!A1:AG1')
-    assert.equal(crmHeaderAnchoredAppendRange('Raw Enquiries'), "'Raw Enquiries'!A1:AG1")
-    assert.deepEqual(parseCrmUpdatedRangeStart("Raw_Enquiries!AF15:BL15"), { column: 'AF', row: 15 })
-    assert.equal(validateCrmAppendUpdatedRange('Raw_Enquiries!A15:AG15', 1).ok, true)
-    assert.equal(validateCrmAppendUpdatedRange('Raw_Enquiries!AF15:BL15', 1).ok, false)
-    assert.equal(validateCrmAppendUpdatedRange('Raw_Enquiries!A15:AF15', 1).ok, false)
-    assert.equal(ensureCrmRowWidth(['a']).length, CRM_RAW_ENQUIRIES_COLUMN_COUNT)
-    assert.equal(ensureCrmRowWidth(['a'])[32], '')
+  await test('service rejection never falls back to Sheets', async () => {
+    const ingest = new FakeIngest()
+    ingest.rejectWith = 'unauthorized'
+    const result = await writeCrmRawEnquiryRow(ingest, crmRecordToRow(recordFor(wbtw()).record))
+    assert.deepEqual(result, { status: 'rejected', error: 'unauthorized' })
+    assert.equal(ingest.rows.length, 1)
   })
 
-  await test('misaligned updatedRange is never reported as appended', async () => {
-    const sheet = new FakeSheet()
-    sheet.misalignedAppend = true
+  await test('timeout after commit does not POST again from the same call; later retry is duplicate', async () => {
+    const ingest = new FakeIngest()
+    ingest.hangAfterCommit = true
     const { record, lead } = recordFor(wbtw())
-    const result = await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record)
-    assert.equal(result.status, 'misaligned')
-    if (result.status === 'misaligned') {
-      assert.match(result.updatedRange, /!AF/)
-      assert.equal(result.tableRange.includes('AF'), true)
-    }
-    assert.equal(sheet.rows.length, 1) // column A unchanged — no silent success
-    assert.equal(sheet.appendCalls, 1)
-
-    const safe = await ingestCrmRawEnquirySafely({
+    const outcome = await ingestCrmRawEnquirySafely({
       payload: wbtw(),
       lead,
       env: ENABLED_ENV,
-      createValuesApi: () => sheet,
+      createIngestClient: () => ingest,
+      timeoutMs: 120,
     })
-    assert.equal(safe.status, 'misaligned')
-  })
+    assert.equal(outcome.status, 'timeout')
+    assert.equal(ingest.postCalls, 1)
+    assert.equal(ingest.rows.length, 2)
 
-  await test('timeout after commit recovers as duplicate without a second append', async () => {
-    const sheet = new FakeSheet()
-    sheet.hangAfterCommit = true
-    const { record } = recordFor(wbtw())
-    const result = await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record, 150)
-    assert.equal(result.status, 'duplicate')
-    if (result.status === 'duplicate') assert.equal(result.rowNumber, 2)
-    assert.equal(sheet.appendCalls, 1)
-    assert.equal(sheet.rows.length, 2)
-    assert.equal(sheet.rows[1]![0], record.enquiry_id)
-
-    // A later retry must short-circuit on column A and must not append again.
-    sheet.hangAfterCommit = false
-    const retry = await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record, 150)
+    ingest.hangAfterCommit = false
+    const retry = await appendCrmRawEnquiry(ingest, record, 500)
     assert.equal(retry.status, 'duplicate')
-    assert.equal(sheet.appendCalls, 1)
-  })
-
-  await test('shared row helper verifies enquiry IDs in column A', async () => {
-    const sheet = new FakeSheet()
-    const deadline = {
-      remaining: () => 5000,
-      race: async <T>(promise: Promise<T>) => promise,
-    }
-    const row = ensureCrmRowWidth(['ECO-TEST-CHUNK', ...Array(CRM_RAW_ENQUIRIES_COLUMN_COUNT - 1).fill('')])
-    const ok = await appendCrmRawEnquiryRows(sheet, 'id', 'Raw_Enquiries', [row], deadline, {
-      verifyEnquiryIds: ['ECO-TEST-CHUNK'],
-    })
-    assert.equal(ok.status, 'appended')
-
-    sheet.misalignedAppend = true
-    const bad = await appendCrmRawEnquiryRows(
-      sheet,
-      'id',
-      'Raw_Enquiries',
-      [ensureCrmRowWidth(['ECO-TEST-BAD', ...Array(CRM_RAW_ENQUIRIES_COLUMN_COUNT - 1).fill('')])],
-      deadline,
-      { verifyEnquiryIds: ['ECO-TEST-BAD'] },
-    )
-    assert.equal(bad.status, 'misaligned')
-  })
-
-  await test('header mismatch blocks the write and leaves headers untouched', async () => {
-    const reordered = [...CRM_RAW_ENQUIRIES_HEADERS]
-    ;[reordered[4], reordered[5]] = [reordered[5]!, reordered[4]!]
-    const sheet = new FakeSheet(reordered)
-    const result = await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', recordFor(wbtw()).record)
-    assert.equal(result.status, 'header_mismatch')
-    assert.equal(sheet.appendCalls, 0)
-    assert.deepEqual(sheet.rows, [reordered])
-
-    const empty = new FakeSheet([])
-    assert.equal((await appendCrmRawEnquiry(empty, 'id', 'Raw_Enquiries', recordFor(wbtw()).record)).status, 'header_mismatch')
-    assert.deepEqual(empty.rows, [[]])
+    assert.equal(ingest.postCalls, 2)
+    assert.equal(ingest.rows.length, 2)
   })
 
   await test('safe ingest: disabled config never builds a client', async () => {
@@ -555,9 +554,9 @@ async function main() {
       payload: wbtw(),
       lead,
       env: {} as CrmEnv,
-      createValuesApi: () => {
+      createIngestClient: () => {
         created = true
-        return new FakeSheet()
+        return new FakeIngest()
       },
     })
     assert.deepEqual(outcome, { status: 'skipped', reason: 'not_enabled' })
@@ -565,55 +564,60 @@ async function main() {
   })
 
   await test('safe ingest: non-production skips real (non-synthetic) emails', async () => {
-    const sheet = new FakeSheet()
+    const ingest = new FakeIngest()
     const payload = wbtw({ email: 'real.person@gmail.com' })
     const { lead } = recordFor(payload)
-    const outcome = await ingestCrmRawEnquirySafely({ payload, lead, env: ENABLED_ENV, createValuesApi: () => sheet })
+    const outcome = await ingestCrmRawEnquirySafely({
+      payload,
+      lead,
+      env: ENABLED_ENV,
+      createIngestClient: () => ingest,
+    })
     assert.deepEqual(outcome, { status: 'skipped', reason: 'non_synthetic_email' })
-    assert.equal(sheet.rows.length, 1)
+    assert.equal(ingest.postCalls, 0)
   })
 
   await test('safe ingest: all five variants append in a preview with synthetic emails', async () => {
-    const sheet = new FakeSheet()
+    const ingest = new FakeIngest()
     for (const payload of [planJourney(), bookExperience, wbtw(), manuVolunteer(), mfc2027]) {
       const { lead } = recordFor(payload)
-      const outcome = await ingestCrmRawEnquirySafely({ payload, lead, env: ENABLED_ENV, createValuesApi: () => sheet })
+      const outcome = await ingestCrmRawEnquirySafely({
+        payload,
+        lead,
+        env: ENABLED_ENV,
+        createIngestClient: () => ingest,
+      })
       assert.equal(outcome.status, 'appended')
     }
-    assert.equal(sheet.rows.length, 6)
+    assert.equal(ingest.rows.length, 6)
   })
 
-  await test('safe ingest: unavailable sheet / missing credentials resolve as failed, never throw', async () => {
-    const sheet = new FakeSheet()
-    sheet.failWith = Object.assign(new Error('Requested entity was not found.'), {
-      response: { status: 404, data: { error: { status: 'NOT_FOUND', message: 'Requested entity was not found.' } } },
-    })
+  await test('safe ingest: ingest transport failure resolves as failed, never throws', async () => {
+    const ingest = new FakeIngest()
+    ingest.failWith = new Error('network down')
     const { lead } = recordFor(wbtw())
-    const outcome = await ingestCrmRawEnquirySafely({ payload: wbtw(), lead, env: ENABLED_ENV, createValuesApi: () => sheet })
-    assert.equal(outcome.status, 'failed')
-
-    const noCreds = await ingestCrmRawEnquirySafely({
+    const outcome = await ingestCrmRawEnquirySafely({
       payload: wbtw(),
       lead,
-      env: { ...ENABLED_ENV, GOOGLE_SERVICE_ACCOUNT_EMAIL: '', GOOGLE_PRIVATE_KEY: '' },
+      env: ENABLED_ENV,
+      createIngestClient: () => ingest,
     })
-    assert.equal(noCreds.status, 'failed')
+    assert.equal(outcome.status, 'failed')
   })
 
-  await test('safe ingest: hanging sheet is bounded by the timeout', async () => {
-    const sheet = new FakeSheet()
-    sheet.hang = true
+  await test('safe ingest: hanging ingest is bounded by the timeout', async () => {
+    const ingest = new FakeIngest()
+    ingest.hang = true
     const { lead } = recordFor(wbtw())
     const started = Date.now()
     const outcome = await ingestCrmRawEnquirySafely({
       payload: wbtw(),
       lead,
       env: ENABLED_ENV,
-      createValuesApi: () => sheet,
+      createIngestClient: () => ingest,
       timeoutMs: 150,
     })
     assert.deepEqual(outcome, { status: 'timeout' })
-    // Includes append timeout + post-timeout column-A probes (append recovery + ingest recovery).
     assert.ok(Date.now() - started < 2500)
   })
 
@@ -632,7 +636,7 @@ async function main() {
     const sheet = new FakeSheet()
     const payload = manuVolunteer()
     const { lead, record } = recordFor(payload)
-    await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record)
+    sheet.rows.push(crmRecordToRow(record))
     const before = [...sheet.rows[1]!]
     const outcome = await mirrorCrmRawEnquiryUpdateSafely({
       enquiryId: lead.leadId,
@@ -651,7 +655,7 @@ async function main() {
   await test('follow-up: other dates keep free text in message, never in date fields', async () => {
     const sheet = new FakeSheet()
     const { lead, record } = recordFor(manuVolunteer())
-    await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record)
+    sheet.rows.push(crmRecordToRow(record))
     await mirrorCrmRawEnquiryUpdateSafely({
       enquiryId: lead.leadId,
       fields: crmFieldsForOtherDates('Sometime in March 2027', 'Can I join for 3 weeks?'),
@@ -664,10 +668,12 @@ async function main() {
     assert.deepEqual(crmFieldsForOtherDates('April', ''), { message: 'Preferred dates: April' })
   })
 
-  await test('follow-up: retries while the background append has not landed yet', async () => {
+  await test('follow-up: retries while the background ingest has not landed yet', async () => {
     const sheet = new FakeSheet()
     const { lead, record } = recordFor(manuVolunteer())
-    setTimeout(() => void appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record), 30)
+    setTimeout(() => {
+      sheet.rows.push(crmRecordToRow(record))
+    }, 30)
     const outcome = await mirrorCrmRawEnquiryUpdateSafely({
       enquiryId: lead.leadId,
       fields: { expected_arrival: '2026-09-30', expected_departure: '2026-10-31' },
