@@ -10,6 +10,7 @@
     "lint": "eslint",
     "test:normalized-lead": "tsx scripts/testNormalizedLead.ts",
     "test:crm-raw-enquiries": "tsx scripts/testCrmRawEnquiries.ts",
+    "test:crm-append-live": "tsx --env-file=.env.local scripts/testCrmHeaderAnchoredAppendLive.ts",
     "test:attribution": "tsx scripts/testAttribution.ts",
     "test:marketing-consent": "tsx scripts/testMarketingConsent.ts",
     "test:phone": "tsx scripts/testPhone.ts",

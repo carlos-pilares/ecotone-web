@@ -369,7 +369,25 @@ export function buildCrmRawEnquiryRecord(
 }
 
 export function crmRecordToRow(record: CrmRawEnquiryRecord): CrmCellValue[] {
-  return CRM_RAW_ENQUIRIES_HEADERS.map((header) => record[header])
+  return ensureCrmRowWidth(CRM_RAW_ENQUIRIES_HEADERS.map((header) => record[header]))
+}
+
+/** Always 33 cells — trailing blanks stay as "" so Sheets cannot shrink the logical row. */
+export function ensureCrmRowWidth(row: readonly CrmCellValue[]): CrmCellValue[] {
+  const out: CrmCellValue[] = row.slice(0, CRM_RAW_ENQUIRIES_COLUMN_COUNT).map((cell) =>
+    cell === undefined || cell === null ? '' : cell,
+  )
+  while (out.length < CRM_RAW_ENQUIRIES_COLUMN_COUNT) out.push('')
+  return out
+}
+
+/**
+ * Header-anchored append search range. `values.append` finds the logical table containing this
+ * range and writes after it starting at that table's first column — anchoring on A1:AG1 keeps
+ * writes under column A even when disconnected islands exist further down the sheet.
+ */
+export function crmHeaderAnchoredAppendRange(sheetTab: string): string {
+  return `${quoteSheetTabForA1(sheetTab)}!A1:${LAST_COLUMN}1`
 }
 
 const MONTHS: Record<string, number> = {
@@ -424,6 +442,19 @@ export function parseFixedDepartureRange(
 
 type RequestOptions = { timeout?: number }
 
+/** Subset of the Sheets `values.append` response used for alignment checks and logging. */
+export type CrmAppendApiResponse = {
+  data?: {
+    tableRange?: string | null
+    updates?: {
+      updatedRange?: string | null
+      updatedRows?: number | null
+      updatedColumns?: number | null
+      updatedCells?: number | null
+    } | null
+  }
+}
+
 /** Minimal subset of `sheets.spreadsheets.values` used here (allows an in-memory fake in tests). */
 export type CrmSheetValuesApi = {
   get(
@@ -439,7 +470,7 @@ export type CrmSheetValuesApi = {
       requestBody: { values: CrmCellValue[][] }
     },
     options?: RequestOptions,
-  ): Promise<unknown>
+  ): Promise<CrmAppendApiResponse>
   batchUpdate(
     params: {
       spreadsheetId: string
@@ -543,9 +574,135 @@ async function findEnquiryRows(
 }
 
 export type CrmAppendResult =
-  | { status: 'appended' }
-  | { status: 'duplicate' }
+  | {
+      status: 'appended'
+      rowNumber: number
+      tableRange: string
+      updatedRange: string
+    }
+  | { status: 'duplicate'; rowNumber?: number }
   | { status: 'header_mismatch'; detail: string }
+  | { status: 'misaligned'; detail: string; tableRange: string; updatedRange: string }
+  | { status: 'verify_failed'; detail: string; tableRange: string; updatedRange: string }
+
+/** Parse the first cell of a Sheets A1 `updatedRange` (e.g. `Raw_Enquiries!AF15:BL15`). */
+export function parseCrmUpdatedRangeStart(
+  updatedRange: string | null | undefined,
+): { column: string; row: number } | null {
+  if (!updatedRange) return null
+  const match = updatedRange.match(/!([A-Z]+)(\d+)/)
+  if (!match) return null
+  return { column: match[1]!, row: Number(match[2]) }
+}
+
+/**
+ * A successful CRM append must land in column A and cover the full schema through AG.
+ * Anything else is treated as a hard failure — never reported as appended.
+ */
+export function validateCrmAppendUpdatedRange(
+  updatedRange: string | null | undefined,
+  rowCount: number,
+): { ok: true; rowNumber: number } | { ok: false; detail: string } {
+  if (!updatedRange?.trim()) return { ok: false, detail: 'missing_updated_range' }
+  const start = parseCrmUpdatedRangeStart(updatedRange)
+  if (!start) return { ok: false, detail: `unparseable_updated_range=${JSON.stringify(updatedRange)}` }
+  if (start.column !== 'A') {
+    return { ok: false, detail: `start_column=${start.column} expected=A` }
+  }
+  const end = updatedRange.match(/:([A-Z]+)(\d+)\s*$/)
+  if (!end) {
+    return { ok: false, detail: 'missing_updated_range_end' }
+  }
+  const endColumn = end[1]!
+  const endRow = Number(end[2])
+  if (endColumn !== LAST_COLUMN) {
+    return { ok: false, detail: `end_column=${endColumn} expected=${LAST_COLUMN}` }
+  }
+  if (endRow !== start.row + rowCount - 1) {
+    return {
+      ok: false,
+      detail: `row_span_mismatch startRow=${start.row} endRow=${endRow} rowCount=${rowCount}`,
+    }
+  }
+  return { ok: true, rowNumber: start.row }
+}
+
+type CrmAppendRowsResult =
+  | {
+      status: 'appended'
+      rowNumber: number
+      tableRange: string
+      updatedRange: string
+    }
+  | { status: 'misaligned'; detail: string; tableRange: string; updatedRange: string }
+  | { status: 'verify_failed'; detail: string; tableRange: string; updatedRange: string }
+
+/**
+ * Shared header-anchored RAW append used by live ingest and backfill.
+ * Always writes complete 33-column rows; rejects misaligned `updatedRange`; verifies column A.
+ */
+export async function appendCrmRawEnquiryRows(
+  api: CrmSheetValuesApi,
+  spreadsheetId: string,
+  sheetTab: string,
+  rows: CrmCellValue[][],
+  deadline: Deadline,
+  options: { verifyEnquiryIds?: string[] } = {},
+): Promise<CrmAppendRowsResult> {
+  if (rows.length === 0) {
+    return { status: 'verify_failed', detail: 'empty_rows', tableRange: '', updatedRange: '' }
+  }
+  const values = rows.map((row) => ensureCrmRowWidth(row))
+  const response = await deadline.race(
+    api.append(
+      {
+        spreadsheetId,
+        range: crmHeaderAnchoredAppendRange(sheetTab),
+        valueInputOption: 'RAW',
+        insertDataOption: 'INSERT_ROWS',
+        requestBody: { values },
+      },
+      { timeout: deadline.remaining() },
+    ),
+  )
+  const tableRange = response.data?.tableRange?.trim() || ''
+  const updatedRange = response.data?.updates?.updatedRange?.trim() || ''
+  const alignment = validateCrmAppendUpdatedRange(updatedRange, values.length)
+  if (!alignment.ok) {
+    return { status: 'misaligned', detail: alignment.detail, tableRange, updatedRange }
+  }
+
+  const verifyIds =
+    options.verifyEnquiryIds ??
+    values.map((row) => String(row[0] ?? '').trim()).filter((id) => id.length > 0)
+  if (verifyIds.length > 0) {
+    const columnA = await deadline.race(
+      api.get(
+        { spreadsheetId, range: `${quoteSheetTabForA1(sheetTab)}!A:A` },
+        { timeout: deadline.remaining() },
+      ),
+    )
+    const present = new Set(
+      (columnA.data.values ?? []).slice(1).map((r) => String(r?.[0] ?? '').trim()).filter(Boolean),
+    )
+    const missing = verifyIds.filter((id) => !present.has(id))
+    if (missing.length > 0) {
+      return {
+        status: 'verify_failed',
+        detail: `enquiry_id_missing_in_column_A missing=${missing.join(',')}`,
+        tableRange,
+        updatedRange,
+      }
+    }
+  }
+
+  return {
+    status: 'appended',
+    rowNumber: alignment.rowNumber,
+    tableRange,
+    updatedRange,
+  }
+}
 
 /** Validate headers, skip existing enquiry IDs, then append one RAW row (no formula evaluation). */
 export async function appendCrmRawEnquiry(
@@ -564,21 +721,32 @@ export async function appendCrmRawEnquiry(
     }
   }
   const existing = await findEnquiryRows(api, spreadsheetId, sheetTab, record.enquiry_id, deadline)
-  if (existing.length > 0) return { status: 'duplicate' }
+  if (existing.length > 0) return { status: 'duplicate', rowNumber: existing[0] }
 
-  await deadline.race(
-    api.append(
-      {
-        spreadsheetId,
-        range: `${quoteSheetTabForA1(sheetTab)}!A:${LAST_COLUMN}`,
-        valueInputOption: 'RAW',
-        insertDataOption: 'INSERT_ROWS',
-        requestBody: { values: [crmRecordToRow(record)] },
-      },
-      { timeout: deadline.remaining() },
-    ),
-  )
-  return { status: 'appended' }
+  try {
+    return await appendCrmRawEnquiryRows(
+      api,
+      spreadsheetId,
+      sheetTab,
+      [crmRecordToRow(record)],
+      deadline,
+      { verifyEnquiryIds: [record.enquiry_id] },
+    )
+  } catch (error) {
+    if (!(error instanceof CrmTimeoutError)) throw error
+    // Ambiguous timeout: Google may already have committed. Never append again without checking.
+    const afterTimeout = await findEnquiryRows(
+      api,
+      spreadsheetId,
+      sheetTab,
+      record.enquiry_id,
+      deadlineFrom(Math.min(3000, Math.max(500, deadline.remaining()))),
+    ).catch(() => [] as number[])
+    if (afterTimeout.length > 0) {
+      return { status: 'duplicate', rowNumber: afterTimeout[0] }
+    }
+    throw error
+  }
 }
 
 export type CrmUpdateResult =
@@ -704,14 +872,52 @@ export async function ingestCrmRawEnquirySafely(
       record,
       input.timeoutMs ?? DEFAULT_INGEST_TIMEOUT_MS,
     )
-    if (result.status === 'header_mismatch') {
-      console.error(`${LOG} ingest header_mismatch ${result.detail} tab=${JSON.stringify(config.sheetTab)} enquiryId=${enquiryId}`)
+    if (result.status === 'appended') {
+      console.info(
+        `${LOG} ingest appended tab=${JSON.stringify(config.sheetTab)} row=${result.rowNumber} tableRange=${JSON.stringify(result.tableRange)} updatedRange=${JSON.stringify(result.updatedRange)} enquiryId=${enquiryId}`,
+      )
+    } else if (result.status === 'duplicate') {
+      console.info(
+        `${LOG} ingest duplicate tab=${JSON.stringify(config.sheetTab)}${result.rowNumber != null ? ` row=${result.rowNumber}` : ''} enquiryId=${enquiryId}`,
+      )
+    } else if (result.status === 'header_mismatch') {
+      console.error(
+        `${LOG} ingest header_mismatch ${result.detail} tab=${JSON.stringify(config.sheetTab)} enquiryId=${enquiryId}`,
+      )
+    } else if (result.status === 'misaligned') {
+      console.error(
+        `${LOG} ingest misaligned ${result.detail} tableRange=${JSON.stringify(result.tableRange)} updatedRange=${JSON.stringify(result.updatedRange)} enquiryId=${enquiryId}`,
+      )
     } else {
-      console.info(`${LOG} ingest ${result.status} tab=${JSON.stringify(config.sheetTab)} enquiryId=${enquiryId}`)
+      console.error(
+        `${LOG} ingest verify_failed ${result.detail} tableRange=${JSON.stringify(result.tableRange)} updatedRange=${JSON.stringify(result.updatedRange)} enquiryId=${enquiryId}`,
+      )
     }
     return result
   } catch (error) {
     if (error instanceof CrmTimeoutError) {
+      // Final ambiguous-timeout check outside appendCrmRawEnquiry's own recovery window.
+      try {
+        const api = (input.createValuesApi ?? createCrmSheetValuesApi)(env)
+        const config = resolveCrmConfig(env)
+        if (config.enabled) {
+          const rows = await findEnquiryRows(
+            api,
+            config.spreadsheetId,
+            config.sheetTab,
+            enquiryId,
+            deadlineFrom(1000),
+          )
+          if (rows.length > 0) {
+            console.info(
+              `${LOG} ingest duplicate tab=${JSON.stringify(config.sheetTab)} row=${rows[0]} reason=timeout_already_present enquiryId=${enquiryId}`,
+            )
+            return { status: 'duplicate', rowNumber: rows[0] }
+          }
+        }
+      } catch {
+        // Fall through to timeout — do not append again from here.
+      }
       console.error(`${LOG} ingest timeout enquiryId=${enquiryId}`)
       return { status: 'timeout' }
     }

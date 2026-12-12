@@ -5,18 +5,24 @@
 import assert from 'node:assert/strict'
 
 import {
+  CRM_RAW_ENQUIRIES_COLUMN_COUNT,
   CRM_RAW_ENQUIRIES_HEADERS,
   appendCrmRawEnquiry,
+  appendCrmRawEnquiryRows,
   buildCrmRawEnquiryRecord,
   crmFieldsForFixedTravelDate,
   crmFieldsForOtherDates,
+  crmHeaderAnchoredAppendRange,
   crmRecordToRow,
+  ensureCrmRowWidth,
   ingestCrmRawEnquirySafely,
   isSyntheticCrmEnquiry,
   isSyntheticTestEmail,
   mirrorCrmRawEnquiryUpdateSafely,
+  parseCrmUpdatedRangeStart,
   parseFixedDepartureRange,
   resolveCrmConfig,
+  validateCrmAppendUpdatedRange,
   type CrmCellValue,
   type CrmEnv,
   type CrmSheetValuesApi,
@@ -53,6 +59,11 @@ class FakeSheet implements CrmSheetValuesApi {
   batchUpdateCalls = 0
   failWith: Error | null = null
   hang = false
+  /** Simulate Sheets returning a drifted updatedRange (e.g. AF15:BL15). */
+  misalignedAppend = false
+  /** Commit the row then hang before returning — ambiguous timeout after Google success. */
+  hangAfterCommit = false
+  lastAppendRange: string | null = null
 
   constructor(headers: readonly string[] = CRM_RAW_ENQUIRIES_HEADERS) {
     this.rows = [[...headers]]
@@ -82,9 +93,43 @@ class FakeSheet implements CrmSheetValuesApi {
     const blocked = this.gate()
     if (blocked) return blocked
     assert.equal(params.valueInputOption, 'RAW')
+    assert.equal(params.insertDataOption, 'INSERT_ROWS')
+    this.lastAppendRange = params.range
+    assert.match(params.range, /!A1:AG1$/)
     this.appendCalls++
-    this.rows.push(...params.requestBody.values.map((r) => [...r]))
-    return {}
+    const startRow = this.rows.length + 1
+    const values = params.requestBody.values.map((r) => ensureCrmRowWidth(r))
+    for (const row of values) {
+      assert.equal(row.length, CRM_RAW_ENQUIRIES_COLUMN_COUNT)
+    }
+    if (this.misalignedAppend) {
+      // Do not mutate column A — mirrors a drifted Sheets write that never lands under A.
+      return {
+        data: {
+          tableRange: 'Raw_Enquiries!AF4:AG5',
+          updates: {
+            updatedRange: `Raw_Enquiries!AF${startRow}:BL${startRow + values.length - 1}`,
+            updatedRows: values.length,
+            updatedColumns: CRM_RAW_ENQUIRIES_COLUMN_COUNT,
+            updatedCells: values.length * CRM_RAW_ENQUIRIES_COLUMN_COUNT,
+          },
+        },
+      }
+    }
+    this.rows.push(...values.map((r) => [...r]))
+    if (this.hangAfterCommit) return new Promise<never>(() => {})
+    const endRow = startRow + values.length - 1
+    return {
+      data: {
+        tableRange: `Raw_Enquiries!A1:AG${Math.max(1, startRow - 1)}`,
+        updates: {
+          updatedRange: `Raw_Enquiries!A${startRow}:AG${endRow}`,
+          updatedRows: values.length,
+          updatedColumns: CRM_RAW_ENQUIRIES_COLUMN_COUNT,
+          updatedCells: values.length * CRM_RAW_ENQUIRIES_COLUMN_COUNT,
+        },
+      },
+    }
   }
 
   async batchUpdate(params: Parameters<CrmSheetValuesApi['batchUpdate']>[0]) {
@@ -401,10 +446,92 @@ async function main() {
   await test('append writes one RAW row; duplicate enquiry_id is skipped', async () => {
     const sheet = new FakeSheet()
     const { record } = recordFor(wbtw())
-    assert.deepEqual(await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record), { status: 'appended' })
-    assert.deepEqual(await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record), { status: 'duplicate' })
+    const first = await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record)
+    assert.equal(first.status, 'appended')
+    if (first.status === 'appended') {
+      assert.equal(first.rowNumber, 2)
+      assert.match(first.updatedRange, /!A2:AG2$/)
+      assert.equal(sheet.lastAppendRange, 'Raw_Enquiries!A1:AG1')
+    }
+    const second = await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record)
+    assert.equal(second.status, 'duplicate')
     assert.equal(sheet.rows.length, 2)
     assert.equal(sheet.appendCalls, 1)
+  })
+
+  await test('header-anchored range helper and updatedRange alignment guards', () => {
+    assert.equal(crmHeaderAnchoredAppendRange('Raw_Enquiries'), 'Raw_Enquiries!A1:AG1')
+    assert.equal(crmHeaderAnchoredAppendRange('Raw Enquiries'), "'Raw Enquiries'!A1:AG1")
+    assert.deepEqual(parseCrmUpdatedRangeStart("Raw_Enquiries!AF15:BL15"), { column: 'AF', row: 15 })
+    assert.equal(validateCrmAppendUpdatedRange('Raw_Enquiries!A15:AG15', 1).ok, true)
+    assert.equal(validateCrmAppendUpdatedRange('Raw_Enquiries!AF15:BL15', 1).ok, false)
+    assert.equal(validateCrmAppendUpdatedRange('Raw_Enquiries!A15:AF15', 1).ok, false)
+    assert.equal(ensureCrmRowWidth(['a']).length, CRM_RAW_ENQUIRIES_COLUMN_COUNT)
+    assert.equal(ensureCrmRowWidth(['a'])[32], '')
+  })
+
+  await test('misaligned updatedRange is never reported as appended', async () => {
+    const sheet = new FakeSheet()
+    sheet.misalignedAppend = true
+    const { record, lead } = recordFor(wbtw())
+    const result = await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record)
+    assert.equal(result.status, 'misaligned')
+    if (result.status === 'misaligned') {
+      assert.match(result.updatedRange, /!AF/)
+      assert.equal(result.tableRange.includes('AF'), true)
+    }
+    assert.equal(sheet.rows.length, 1) // column A unchanged — no silent success
+    assert.equal(sheet.appendCalls, 1)
+
+    const safe = await ingestCrmRawEnquirySafely({
+      payload: wbtw(),
+      lead,
+      env: ENABLED_ENV,
+      createValuesApi: () => sheet,
+    })
+    assert.equal(safe.status, 'misaligned')
+  })
+
+  await test('timeout after commit recovers as duplicate without a second append', async () => {
+    const sheet = new FakeSheet()
+    sheet.hangAfterCommit = true
+    const { record } = recordFor(wbtw())
+    const result = await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record, 150)
+    assert.equal(result.status, 'duplicate')
+    if (result.status === 'duplicate') assert.equal(result.rowNumber, 2)
+    assert.equal(sheet.appendCalls, 1)
+    assert.equal(sheet.rows.length, 2)
+    assert.equal(sheet.rows[1]![0], record.enquiry_id)
+
+    // A later retry must short-circuit on column A and must not append again.
+    sheet.hangAfterCommit = false
+    const retry = await appendCrmRawEnquiry(sheet, 'id', 'Raw_Enquiries', record, 150)
+    assert.equal(retry.status, 'duplicate')
+    assert.equal(sheet.appendCalls, 1)
+  })
+
+  await test('shared row helper verifies enquiry IDs in column A', async () => {
+    const sheet = new FakeSheet()
+    const deadline = {
+      remaining: () => 5000,
+      race: async <T>(promise: Promise<T>) => promise,
+    }
+    const row = ensureCrmRowWidth(['ECO-TEST-CHUNK', ...Array(CRM_RAW_ENQUIRIES_COLUMN_COUNT - 1).fill('')])
+    const ok = await appendCrmRawEnquiryRows(sheet, 'id', 'Raw_Enquiries', [row], deadline, {
+      verifyEnquiryIds: ['ECO-TEST-CHUNK'],
+    })
+    assert.equal(ok.status, 'appended')
+
+    sheet.misalignedAppend = true
+    const bad = await appendCrmRawEnquiryRows(
+      sheet,
+      'id',
+      'Raw_Enquiries',
+      [ensureCrmRowWidth(['ECO-TEST-BAD', ...Array(CRM_RAW_ENQUIRIES_COLUMN_COUNT - 1).fill('')])],
+      deadline,
+      { verifyEnquiryIds: ['ECO-TEST-BAD'] },
+    )
+    assert.equal(bad.status, 'misaligned')
   })
 
   await test('header mismatch blocks the write and leaves headers untouched', async () => {
@@ -486,7 +613,8 @@ async function main() {
       timeoutMs: 150,
     })
     assert.deepEqual(outcome, { status: 'timeout' })
-    assert.ok(Date.now() - started < 1000)
+    // Includes append timeout + post-timeout column-A probes (append recovery + ingest recovery).
+    assert.ok(Date.now() - started < 2500)
   })
 
   await test('fixed departure labels parse to ISO dates; everything allowlisted parses', () => {

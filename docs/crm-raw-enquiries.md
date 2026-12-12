@@ -41,6 +41,23 @@ written and `[crm/raw_enquiries] ingest header_mismatch column=…` is logged.
 Duplicate protection: rows are skipped when the `enquiry_id` (the website lead ID, identical to
 `Raw_Leads` `LEAD ID`) already exists in column A.
 
+### Write path (header-anchored append)
+
+Rows are written with `spreadsheets.values.append` using:
+
+- range `Raw_Enquiries!A1:AG1` (header-anchored — not `A:AG`)
+- `insertDataOption=INSERT_ROWS`
+- `valueInputOption=RAW`
+- the complete 33-field row on every write (trailing blanks stay as `""`)
+
+Anchoring the append search range on the header row keeps new data under column A even when
+disconnected data islands exist elsewhere on the sheet. After each append the code checks
+`tableRange` / `updates.updatedRange` (must start at column A and end at AG) and verifies the
+`enquiry_id` is present in column A. Misaligned writes are logged as `ingest misaligned` and are
+never treated as success. Ambiguous timeouts re-check column A before any retry so a committed
+row is not appended twice. Live ingestion and `scripts/crmBackfillFromRawLeads.ts` share
+`appendCrmRawEnquiryRows`.
+
 ## Mapping conventions
 
 - `source_system` = `Ecotone website`, `entry_channel` = `Web form`, `processing_status` = `Pending`.
