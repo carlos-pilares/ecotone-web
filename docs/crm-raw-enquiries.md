@@ -75,6 +75,8 @@ Sheets API; they never append rows.
 ## Mapping conventions
 
 - `source_system` = `Ecotone website`, `entry_channel` = `Web form`, `processing_status` = `Pending`.
+- `business_type` = `B2C` for every website enquiry at ingest (all form kinds). Internal
+  classification only — not a form field; agents may reclassify later.
 - `acquisition_source` / `acquisition_medium` use CRM display labels derived from UTMs
   (e.g. `meta` → `Meta`, `chatgpt.com` → `ChatGPT`, `paid_social` → `Paid social`,
   `cpc` → `Paid search`). Meta is never mapped to Facebook. Unlisted values are sentence-cased

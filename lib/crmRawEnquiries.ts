@@ -156,21 +156,12 @@ export function isSyntheticCrmEnquiry(row: { enquiryId: string; email: string })
 // Mapping
 // ---------------------------------------------------------------------------
 
-/** Plan-journey traveller types that describe private travel. Academic and company stay unknown. */
-const B2C_PLAN_JOURNEY_TRAVELLER_TYPES = new Set(['family', 'independent'])
-
-function resolveBusinessType(payload: EnquiryPayload): string {
-  switch (payload.kind) {
-    case 'plan_journey':
-      return B2C_PLAN_JOURNEY_TRAVELLER_TYPES.has((payload.travellerType ?? '').trim().toLowerCase())
-        ? 'B2C'
-        : ''
-    case 'wonder_beyond_the_wonder':
-    case 'manu_conservation_volunteer':
-      return 'B2C'
-    default:
-      return ''
-  }
+/**
+ * Internal CRM classification for every website enquiry at ingest time.
+ * Not collected on forms — agents may reclassify later (e.g. to B2B).
+ */
+function resolveWebsiteBusinessType(): string {
+  return 'B2C'
 }
 
 const UNKNOWN_ANSWERS = new Set(['not sure yet', 'not provided'])
@@ -352,7 +343,7 @@ export function buildCrmRawEnquiryRecord(
     enquiry_id: lead.leadId,
     received_at: lead.dateTimeIso,
     source_system: SOURCE_SYSTEM,
-    business_type: resolveBusinessType(payload),
+    business_type: resolveWebsiteBusinessType(),
     full_name: lead.fullName.trim(),
     email: lead.email.trim(),
     phone,

@@ -311,15 +311,20 @@ async function main() {
     }
   })
 
-  await test('plan journey academic / company traveller types leave business_type unknown', () => {
-    assert.equal(recordFor(planJourney({ travellerType: 'Academic / Research' })).record.business_type, '')
-    assert.equal(recordFor(planJourney({ travellerType: 'Company / group' })).record.business_type, '')
+  await test('all website enquiry kinds ingest as B2C (internal classification)', () => {
+    assert.equal(recordFor(planJourney()).record.business_type, 'B2C')
+    assert.equal(recordFor(planJourney({ travellerType: 'Academic / Research' })).record.business_type, 'B2C')
+    assert.equal(recordFor(planJourney({ travellerType: 'Company / group' })).record.business_type, 'B2C')
     assert.equal(recordFor(planJourney({ travellerType: 'Independent' })).record.business_type, 'B2C')
+    assert.equal(recordFor(bookExperience).record.business_type, 'B2C')
+    assert.equal(recordFor(wbtw()).record.business_type, 'B2C')
+    assert.equal(recordFor(manuVolunteer()).record.business_type, 'B2C')
+    assert.equal(recordFor(mfc2027).record.business_type, 'B2C')
   })
 
   await test('book experience mapping keeps free-text date out of exact date fields', () => {
     const { record } = recordFor(bookExperience)
-    assert.equal(record.business_type, '')
+    assert.equal(record.business_type, 'B2C')
     assert.equal(record.product_interest, 'Manu Gradient Expedition')
     assert.equal(record.travellers, 2)
     assert.equal(record.expected_arrival, '')
@@ -359,6 +364,7 @@ async function main() {
 
   await test('Manu Conservation Volunteer mapping (gclid without UTMs → google / cpc)', () => {
     const { record } = recordFor(manuVolunteer())
+    assert.equal(record.business_type, 'B2C')
     assert.equal(record.campaign, 'Volunteer Q4 2026')
     assert.equal(record.product_interest, 'Volunteer Conservation')
     assert.equal(record.travellers, 1)
@@ -370,6 +376,7 @@ async function main() {
 
   await test('Manu Field Crew 2027 mapping (5+ kept verbatim, no UTMs → unknown)', () => {
     const { record } = recordFor(mfc2027)
+    assert.equal(record.business_type, 'B2C')
     assert.equal(record.campaign, 'Manu Field Crew 2027')
     assert.equal(record.travellers, '5+')
     assert.equal(record.acquisition_source, '')
@@ -579,6 +586,7 @@ async function main() {
 
   await test('safe ingest: all five variants append in a preview with synthetic emails', async () => {
     const ingest = new FakeIngest()
+    const businessTypeCol = CRM_RAW_ENQUIRIES_HEADERS.indexOf('business_type')
     for (const payload of [planJourney(), bookExperience, wbtw(), manuVolunteer(), mfc2027]) {
       const { lead } = recordFor(payload)
       const outcome = await ingestCrmRawEnquirySafely({
@@ -590,6 +598,9 @@ async function main() {
       assert.equal(outcome.status, 'appended')
     }
     assert.equal(ingest.rows.length, 6)
+    for (let i = 1; i < ingest.rows.length; i++) {
+      assert.equal(ingest.rows[i]![businessTypeCol], 'B2C', `row ${i} business_type`)
+    }
   })
 
   await test('safe ingest: ingest transport failure resolves as failed, never throws', async () => {
