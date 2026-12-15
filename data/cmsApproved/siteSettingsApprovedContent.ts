@@ -157,13 +157,19 @@ export const FOOTER_CONTACT_LINKS: SiteSettingsApprovedLink[] = [
   { _key: 'fcon0', label: 'WhatsApp', href: 'https://wa.me/51974781094', openInNewTab: true },
   { _key: 'fcon1', label: 'ecotone.eco', href: 'https://www.ecotone.eco', openInNewTab: true },
   { _key: 'fcon2', label: 'Instagram', href: 'https://www.instagram.com', openInNewTab: true },
-  { _key: 'fcon3', label: 'Privacy policy', href: '/privacy-policy', openInNewTab: false },
 ]
 
-/** Footer legal row (footer UI may render separately later); URLs align with the Webflow main site. */
+/** Footer legal links — booking PDF remains the tourism products T&Cs; website terms are separate. */
 export const FOOTER_LEGAL_LINKS: SiteSettingsApprovedLink[] = [
-  { _key: 'fleg0', label: 'Terms & conditions', href: 'https://www.ecotone.eco', openInNewTab: true },
-  { _key: 'fleg1', label: 'Cookie policy', href: '/privacy-policy', openInNewTab: false },
+  { _key: 'fleg0', label: 'Privacy & Cookie Policy', href: '/privacy-policy', openInNewTab: false },
+  { _key: 'fleg1', label: 'Website Terms of Use', href: '/terms-of-use', openInNewTab: false },
+  {
+    _key: 'fleg2',
+    label: 'Booking Terms & Conditions',
+    href: 'https://cdn.sanity.io/files/xri8lfrx/production/2433ed6e02d045fac6ed2b9e975e07b64e5d5e2f.pdf',
+    openInNewTab: true,
+  },
+  { _key: 'fleg3', label: 'Data Deletion Instructions', href: '/data-deletion', openInNewTab: false },
 ]
 
 export const FOOTER = {

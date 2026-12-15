@@ -104,6 +104,10 @@ function pagePathFor(
       return '/journal'
     case 'privacyPolicy':
       return '/privacy-policy'
+    case 'termsOfUse':
+      return '/terms-of-use'
+    case 'dataDeletion':
+      return '/data-deletion'
     case 'experiencePage': {
       const slug = experiencePageSlug?.trim()
       return slug ? `/experiences/${slug}` : null

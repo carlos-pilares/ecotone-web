@@ -11,7 +11,7 @@ import './privacy-surface.css'
 export const metadata: Metadata = {
   title: 'Privacy & Cookie Policy | Ecotone',
   description:
-    'Learn how Ecotone S.A.C. collects, uses and protects personal data, including programme enquiries, cookies, analytics and advertising consent.',
+    'Learn how Ecotone S.A.C. collects, uses and protects personal data, including programme enquiries, messaging channels, cookies, analytics and advertising consent.',
 }
 
 export default function PrivacyPolicyPage() {
@@ -24,7 +24,7 @@ export default function PrivacyPolicyPage() {
           <div className="legal-inner">
             <header className="legal-header">
               <h1 className="legal-title">Privacy &amp; Cookie Policy</h1>
-              <p className="legal-updated">Last updated: 24 August 2026</p>
+              <p className="legal-updated">Last updated: 15 December 2026</p>
             </header>
 
             <section className="legal-section">
@@ -37,7 +37,8 @@ export default function PrivacyPolicyPage() {
                   ecotone.eco
                 </a>
                 , enquire about a programme or experience, submit an application or booking enquiry,
-                contact us, or interact with our advertising and analytics tools.
+                contact us by email, phone or messaging channels, or interact with our advertising
+                and analytics tools.
               </p>
               <p>
                 Ecotone S.A.C. operates ecotone.eco and provides conservation, experiential learning
@@ -46,7 +47,11 @@ export default function PrivacyPolicyPage() {
                 <a className="legal-link" href="mailto:info@ecotone.eco">
                   info@ecotone.eco
                 </a>
-                .
+                . Instructions for requesting deletion of personal data are also available on our{' '}
+                <a className="legal-link" href="/data-deletion">
+                  Data Deletion Instructions
+                </a>{' '}
+                page.
               </p>
             </section>
 
@@ -93,13 +98,23 @@ export default function PrivacyPolicyPage() {
                   when you submit a form or otherwise contact us about a programme.
                 </li>
                 <li>
+                  <strong>Messaging and social communications data</strong>, including the content of
+                  messages you send to Ecotone and our replies, together with related metadata
+                  available through Meta messaging products (such as WhatsApp Business, Instagram
+                  messaging or Facebook Messenger). Depending on the channel and your interaction,
+                  this may include your name or profile display name, username or handle, phone
+                  number, Page-scoped or channel identifiers, timestamps, media you choose to send,
+                  and conversation status information needed to operate customer service.
+                </li>
+                <li>
                   <strong>Campaign, source and attribution data</strong>, such as how you reached
                   Ecotone, referral or campaign information, UTM parameters, and similar advertising
                   or analytics attribution data where available.
                 </li>
                 <li>
                   <strong>Communications</strong> relating to an enquiry or application, including
-                  email, WhatsApp, phone or other messages you send to us or we send in response.
+                  email, WhatsApp, Instagram, Messenger, phone or other messages you send to us or we
+                  send in response.
                 </li>
                 <li>
                   <strong>Website usage and technical data</strong>, such as pages visited, device
@@ -118,6 +133,11 @@ export default function PrivacyPolicyPage() {
                 data. We do not ask you to provide more information through that form than is needed
                 for the enquiry.
               </p>
+              <p>
+                We do not intentionally request special categories of personal data through our
+                standard website forms. Please avoid sending sensitive information through messaging
+                channels unless it is necessary for your enquiry or booking.
+              </p>
             </section>
 
             <section className="legal-section">
@@ -127,6 +147,11 @@ export default function PrivacyPolicyPage() {
                 <li>
                   <strong>Responding to enquiries:</strong> to provide requested information, show
                   relevant programme options or offers, and answer questions.
+                </li>
+                <li>
+                  <strong>Customer service and commercial follow-up:</strong> to manage conversations
+                  across website forms and messaging channels, identify programme interest, and
+                  continue an enquiry you initiated.
                 </li>
                 <li>
                   <strong>Managing applications and bookings:</strong> to help visitors choose dates,
@@ -165,11 +190,76 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">5. Communications and marketing</h2>
+              <h2 className="legal-section-title">5. Messaging channels and internal CRM</h2>
               <p>
-                If you ask us for information about a particular programme, availability or offer, we
-                may contact you to respond to that request and help you complete the enquiry or
-                application process.
+                Ecotone uses Meta messaging products (including WhatsApp Business, Instagram messaging
+                and Facebook Messenger) and related Meta APIs so that people can contact us through
+                those channels. Message content and related metadata received through those channels
+                may be ingested into Ecotone&apos;s internal customer relationship management (CRM)
+                workflows.
+              </p>
+              <p>
+                Our internal CRM processing is designed to help Ecotone staff:
+              </p>
+              <ul className="legal-list">
+                <li>receive and organise customer communications;</li>
+                <li>identify and manage programme or booking enquiries;</li>
+                <li>coordinate replies and commercial follow-up related to an enquiry you started; and</li>
+                <li>keep operational records needed for customer service and booking administration.</li>
+              </ul>
+              <p>
+                Depending on the tools configured for this purpose, communications and related
+                enquiry records may be stored or processed using Google Cloud services (including
+                Cloud Run where used to operate messaging integrations) and Google Sheets or similar
+                operational records used by Ecotone staff. Access is limited to authorised personnel
+                and service providers acting on our instructions.
+              </p>
+              <p>
+                Where personal data is obtained through Meta platforms, we process it for the
+                customer-service and enquiry purposes described in this policy and in a manner
+                intended to remain consistent with Meta&apos;s Platform Terms, Developer Policies and
+                applicable product terms (including WhatsApp Business Platform terms where relevant).
+                We do not sell Platform Data.
+              </p>
+            </section>
+
+            <section className="legal-section">
+              <h2 className="legal-section-title">6. AI-assisted processing</h2>
+              <p>
+                Ecotone is developing AI-assisted processing as a planned internal CRM capability to
+                support customer service, lead identification and commercial follow-up. It is not a
+                customer-facing general-purpose AI service. Where enabled in future, such tools are
+                intended to help authorised staff summarise conversations, classify enquiry interest,
+                draft suggested replies or organise follow-up tasks. Human review remains part of
+                Ecotone&apos;s intended operating model for material customer decisions and outbound
+                commercial communications.
+              </p>
+              <p>
+                We do not use customer communications to train or improve AI models. In particular,
+                personal data obtained through Meta messaging products is not used to create, develop,
+                train or improve AI models. Actual AI processing of Meta Platform Data remains
+                disabled until its permitted use under Meta&apos;s then-current Platform Terms,
+                Developer Policies and product-specific restrictions, and the relevant provider
+                safeguards, have been validated.
+              </p>
+              <p>
+                Privacy and data deletion requests relating to these systems are managed through{' '}
+                <a className="legal-link" href="mailto:info@ecotone.eco">
+                  info@ecotone.eco
+                </a>
+                , with internal management oversight. If you have questions about how a particular
+                interaction was processed, contact us at that address.
+              </p>
+            </section>
+
+            <section className="legal-section">
+              <h2 className="legal-section-title">7. Communications and marketing</h2>
+              <p>
+                If you ask us for information about a particular programme, availability or offer, or
+                if you message Ecotone through WhatsApp, Instagram, Messenger, email or a website
+                form, we may contact you to respond to that request and help you complete the enquiry
+                or application process. Those customer-service and enquiry communications are distinct
+                from optional marketing.
               </p>
               <p>
                 Broader marketing communications about future Ecotone programmes, promotions or
@@ -178,10 +268,14 @@ export default function PrivacyPolicyPage() {
                 an opt-in or allow an opt-out under applicable law, you may unsubscribe using the
                 method provided in those communications or by contacting us.
               </p>
+              <p>
+                Marketing consent is not implied merely because you contacted Ecotone for customer
+                service, submitted a programme enquiry, or interacted with us on a messaging platform.
+              </p>
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">6. Legal bases</h2>
+              <h2 className="legal-section-title">8. Legal bases</h2>
               <p>
                 Where Peruvian data protection law, the EU General Data Protection Regulation
                 (GDPR) or the UK GDPR applies, we process personal information on one or more of
@@ -203,8 +297,9 @@ export default function PrivacyPolicyPage() {
                 </li>
                 <li>
                   <strong>Legitimate interests:</strong> where appropriate and balanced against your
-                  rights, for example to operate and secure our website, measure enquiries, improve
-                  services, and maintain business records related to an enquiry you initiated.
+                  rights, for example to operate and secure our website, provide customer service
+                  across messaging channels, measure enquiries, improve services, and maintain
+                  business records related to an enquiry you initiated.
                 </li>
                 <li>
                   <strong>Consent:</strong> where consent is legally required, such as for certain
@@ -214,12 +309,12 @@ export default function PrivacyPolicyPage() {
               </ul>
               <p>
                 Where future marketing consent is required, it is separate and optional from
-                submitting a programme enquiry.
+                submitting a programme enquiry or messaging Ecotone for customer service.
               </p>
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">7. Cookies and analytics</h2>
+              <h2 className="legal-section-title">9. Cookies and analytics</h2>
               <p>This website uses cookies and similar technologies for:</p>
               <ul className="legal-list">
                 <li>Essential website functionality.</li>
@@ -237,17 +332,25 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">8. Google services</h2>
+              <h2 className="legal-section-title">10. Google services</h2>
               <ul className="legal-list">
                 <li>Google Analytics helps us understand website usage and performance.</li>
                 <li>Google Ads helps us measure advertising campaigns and enquiries.</li>
+                <li>
+                  Google Cloud services may be used to host or operate parts of our website
+                  integrations and messaging or CRM workflows, including Cloud Run where configured.
+                </li>
+                <li>
+                  Google Sheets or similar Google Workspace tools may be used as operational records
+                  for enquiry and communications handling.
+                </li>
                 <li>Your consent choices may affect whether Google can use cookies or advertising identifiers.</li>
                 <li>Google may process data according to its own policies.</li>
               </ul>
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">9. Sharing information</h2>
+              <h2 className="legal-section-title">11. Sharing information and service providers</h2>
               <p>
                 We do not sell personal information to advertisers. We may share limited information
                 with service providers and partners only where needed for the purposes described in
@@ -255,10 +358,28 @@ export default function PrivacyPolicyPage() {
               </p>
               <ul className="legal-list">
                 <li>Website hosting and infrastructure providers.</li>
-                <li>Cloud storage, productivity and collaboration tools.</li>
-                <li>Lead and enquiry management systems, such as spreadsheet-based lead records.</li>
-                <li>Email delivery providers used to send enquiry notifications.</li>
-                <li>Booking or payment platforms used when you proceed to book a programme.</li>
+                <li>
+                  Meta Platforms, Inc. and related Meta companies, to the extent necessary to operate
+                  WhatsApp Business, Instagram messaging, Facebook Messenger or related APIs that you
+                  use to communicate with us.
+                </li>
+                <li>
+                  Google Cloud and Google Workspace services used for hosting, automation, storage or
+                  operational records.
+                </li>
+                <li>
+                  Automation and integration tools such as Make, where used to connect approved
+                  systems in our workflows.
+                </li>
+                <li>
+                  Email and marketing delivery providers such as Brevo, where used to send
+                  transactional or, where separately permitted, marketing communications.
+                </li>
+                <li>
+                  Booking or payment platforms such as WeTravel, when you proceed to book a programme
+                  through those services.
+                </li>
+                <li>Lead and enquiry management systems, including spreadsheet-based lead records.</li>
                 <li>Analytics and advertising providers, including Google.</li>
                 <li>Professional, legal and accounting advisers where reasonably necessary.</li>
                 <li>Operational partners where needed to respond to or manage a travel or programme request.</li>
@@ -266,16 +387,18 @@ export default function PrivacyPolicyPage() {
               </ul>
               <p>
                 Service providers are expected to handle information only on our instructions and for
-                the relevant purpose, subject to their own privacy and security obligations.
+                the relevant purpose, subject to their own privacy and security obligations and, where
+                Meta Platform Data is involved, to applicable Meta terms for service providers.
               </p>
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">10. International data transfers</h2>
+              <h2 className="legal-section-title">12. International data transfers</h2>
               <p>
                 Ecotone S.A.C. is based in Peru. Because we use international technology and service
-                providers, your information may be processed in Peru and in other countries where
-                those providers operate.
+                providers (including Meta, Google, Brevo, WeTravel, Make and hosting providers), your
+                information may be processed in Peru and in other countries where those providers
+                operate.
               </p>
               <p>
                 Where applicable law requires safeguards for international transfers, we take
@@ -286,7 +409,7 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">11. Data retention</h2>
+              <h2 className="legal-section-title">13. Data retention</h2>
               <p>
                 We keep personal information only for as long as reasonably necessary for the
                 purposes described in this policy, subject to applicable legal, accounting and
@@ -294,13 +417,25 @@ export default function PrivacyPolicyPage() {
               </p>
               <ul className="legal-list">
                 <li>
-                  Enquiries that do not become bookings may generally be retained for up to{' '}
-                  <strong>24 months after the last meaningful interaction</strong>, unless a longer
-                  period is required or justified.
+                  Unsuccessful commercial enquiries that do not become bookings, together with their
+                  associated CRM and messaging communications, may generally be retained for up to{' '}
+                  <strong>24 months after the last meaningful interaction</strong>, as Ecotone&apos;s
+                  proposed operational retention period for those records.
                 </li>
                 <li>
-                  Booking and customer records may be retained for longer where required for
-                  contractual performance, accounting, tax, dispute resolution or other legal reasons.
+                  That 24-month approach remains subject to applicable legal requirements and to
+                  Meta-specific deletion or retention requirements for Platform Data. Where those
+                  requirements call for earlier deletion, or where you submit a valid deletion
+                  request, we will delete or de-identify affected data as described in our{' '}
+                  <a className="legal-link" href="/data-deletion">
+                    Data Deletion Instructions
+                  </a>
+                  .
+                </li>
+                <li>
+                  Booking and customer records, and other statutory or accounting records, may be
+                  retained for longer where required for contractual performance, tax, dispute
+                  resolution or other legal reasons.
                 </li>
                 <li>
                   Marketing information processed on the basis of consent may be retained until
@@ -315,7 +450,19 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">12. Your privacy rights</h2>
+              <h2 className="legal-section-title">14. Security and access controls</h2>
+              <p>
+                We use reasonable technical and organisational measures to protect personal
+                information. These measures may include restricted staff access to CRM and messaging
+                records, credential controls for operational tools, encrypted transport where provided
+                by our platforms, and limiting service-provider access to what is needed for their
+                role. However, no method of transmission or storage is completely secure, and we
+                cannot guarantee absolute security.
+              </p>
+            </section>
+
+            <section className="legal-section">
+              <h2 className="legal-section-title">15. Your privacy rights</h2>
               <p>
                 Depending on your location and applicable law, you may have some or all of the
                 following rights in relation to your personal information. These rights are not
@@ -333,11 +480,17 @@ export default function PrivacyPolicyPage() {
               <p>
                 Rights under Peruvian data protection law, GDPR and UK GDPR may differ in scope and
                 procedure. We will respond in accordance with the law that applies to your request.
+                Separately, Meta&apos;s Platform Terms also require that users be able to request
+                deletion of Platform Data obtained through Meta products, as explained on our{' '}
+                <a className="legal-link" href="/data-deletion">
+                  Data Deletion Instructions
+                </a>{' '}
+                page.
               </p>
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">13. How to exercise your privacy rights</h2>
+              <h2 className="legal-section-title">16. How to exercise your privacy rights</h2>
               <p>
                 To exercise a privacy right or ask a question about your information, contact us at{' '}
                 <a className="legal-link" href="mailto:info@ecotone.eco">
@@ -346,10 +499,18 @@ export default function PrivacyPolicyPage() {
                 . Please use the subject line &ldquo;Privacy request&rdquo; and tell us what you are
                 asking for. We may need to verify your identity before responding where appropriate.
               </p>
+              <p>
+                For deletion requests, including deletion of data received through Meta platforms,
+                please follow the steps on our{' '}
+                <a className="legal-link" href="/data-deletion">
+                  Data Deletion Instructions
+                </a>{' '}
+                page.
+              </p>
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">14. Programme age requirements</h2>
+              <h2 className="legal-section-title">17. Programme age requirements</h2>
               <p>
                 The Manu Conservation Volunteer enquiry and application process is intended for people
                 aged 18 or over. We do not knowingly use this programme&apos;s enquiry forms to
@@ -363,7 +524,7 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">15. Managing cookie consent</h2>
+              <h2 className="legal-section-title">18. Managing cookie consent</h2>
               <p>
                 When you first visit the site, you can accept or decline non-essential cookies through
                 the consent banner. Your choice is stored in a first-party cookie so you are not asked
@@ -378,27 +539,18 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">16. Security</h2>
-              <p>
-                We use reasonable technical and organisational measures to protect personal
-                information. However, no method of transmission or storage is completely secure, and
-                we cannot guarantee absolute security.
-              </p>
-            </section>
-
-            <section className="legal-section">
-              <h2 className="legal-section-title">17. Updates to this policy</h2>
+              <h2 className="legal-section-title">19. Updates to this policy</h2>
               <p>
                 We may update this policy from time to time. Any changes will be reflected on this
                 page with a revised &ldquo;Last updated&rdquo; date.
               </p>
               <p>
-                <span className="legal-meta-label">Last updated:</span> 24 August 2026
+                <span className="legal-meta-label">Last updated:</span> 15 December 2026
               </p>
             </section>
 
             <section className="legal-section legal-contact">
-              <h2 className="legal-section-title">18. Contact</h2>
+              <h2 className="legal-section-title">20. Contact</h2>
               <p>For any questions about this policy or your personal information, contact us at:</p>
               <p>
                 <a className="legal-link" href="mailto:info@ecotone.eco">

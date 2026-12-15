@@ -23,6 +23,8 @@ export const SMART_LINK_WEBSITE_PAGE_EDITOR_OPTIONS = [
   {title: 'CREES Manu', value: 'creesManu'},
   {title: 'Journal', value: 'journal'},
   {title: 'Privacy & Cookie Policy', value: 'privacyPolicy'},
+  {title: 'Website Terms of Use', value: 'termsOfUse'},
+  {title: 'Data Deletion Instructions', value: 'dataDeletion'},
   {title: 'Experience landing (pick document)', value: 'experiencePage'},
   {title: 'Lodge landing (pick document)', value: 'lodgePage'},
 ]

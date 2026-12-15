@@ -53,6 +53,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/wonder-beyond-the-wonder',
     '/privacy-policy',
     '/privacy-policy-app',
+    '/terms-of-use',
+    '/data-deletion',
   ] as const
 
   const entries: MetadataRoute.Sitemap = staticPaths.map((path) => entry(path, buildDate))
