@@ -65,11 +65,16 @@ export default function TermsOfUsePage() {
             <section className="legal-section">
               <h2 className="legal-section-title">3. Use of the website</h2>
               <p>
-                You may use this website for lawful, personal and non-commercial purposes related to
-                learning about Ecotone programmes, lodging and experiences, and submitting genuine
-                enquiries. You agree not to misuse the site, interfere with its operation, attempt
-                unauthorised access to systems or data, or use the site to send harmful, deceptive or
-                unlawful content.
+                You may use this website for lawful purposes related to learning about Ecotone
+                programmes, lodging and experiences, and submitting genuine enquiries. This includes
+                legitimate professional and commercial use by travel agencies, tour operators,
+                educational institutions and business partners acting in the ordinary course of their
+                business relationship with Ecotone or their customers.
+              </p>
+              <p>
+                You agree not to misuse the site, interfere with its operation, attempt unauthorised
+                access to systems or data, or use the site to send harmful, deceptive or unlawful
+                content.
               </p>
               <p>
                 We may update, suspend or withdraw any part of the website without notice where
@@ -82,10 +87,11 @@ export default function TermsOfUsePage() {
               <p>
                 Unless otherwise stated, the website&apos;s text, branding, layout, photographs,
                 graphics, logos, videos and other content are owned by Ecotone or used under licence.
-                You may view and temporarily download materials for personal, non-commercial use.
-                You may not copy, modify, distribute, publicly display, sell or create derivative
-                works from site content without our prior written permission, except where mandatory
-                law allows.
+                You may view and temporarily download materials for your own lawful use, including
+                legitimate professional review in connection with a genuine enquiry or business
+                relationship. You may not copy, modify, distribute, publicly display, sell or create
+                derivative works from site content without our prior written permission, except where
+                mandatory law allows.
               </p>
             </section>
 

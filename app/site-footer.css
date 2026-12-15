@@ -274,10 +274,37 @@
   box-sizing: border-box;
 }
 
+.foot-bottom-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
 .foot-copy {
   font-size: 12px;
   font-weight: 300;
   color: rgba(236, 229, 213, 0.2);
+  margin: 0;
+}
+
+.foot-cookie-prefs {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 300;
+  color: rgba(236, 229, 213, 0.28);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.foot-cookie-prefs:hover {
+  color: rgba(236, 229, 213, 0.45);
 }
 
 .foot-certs {

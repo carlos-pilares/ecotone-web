@@ -71,8 +71,17 @@ export default function PrivacyPolicyPage() {
                 </a>
               </p>
               <p>
-                We do not publish a business street address on this website. For privacy-related
-                correspondence, please use the email address above.
+                Under Peruvian data protection law (Ley N° 29733 and its regulations), the controller
+                identification provided to individuals should ordinarily include the legal entity
+                name, tax identification number (RUC) and a physical domicile. This website currently
+                publishes the legal entity name and privacy email contact above. Ecotone&apos;s RUC
+                and registered business domicile are not published on this page at present and should
+                be confirmed before relying on this section as a complete controller notice for
+                Peruvian law purposes. For privacy-related correspondence, please use{' '}
+                <a className="legal-link" href="mailto:info@ecotone.eco">
+                  info@ecotone.eco
+                </a>
+                .
               </p>
             </section>
 
@@ -226,29 +235,14 @@ export default function PrivacyPolicyPage() {
             <section className="legal-section">
               <h2 className="legal-section-title">6. AI-assisted processing</h2>
               <p>
-                Ecotone is developing AI-assisted processing as a planned internal CRM capability to
-                support customer service, lead identification and commercial follow-up. It is not a
-                customer-facing general-purpose AI service. Where enabled in future, such tools are
-                intended to help authorised staff summarise conversations, classify enquiry interest,
-                draft suggested replies or organise follow-up tasks. Human review remains part of
-                Ecotone&apos;s intended operating model for material customer decisions and outbound
-                commercial communications.
+                Ecotone may use AI-assisted tools as an internal CRM capability to support customer
+                service, lead identification and commercial follow-up. This is not a customer-facing
+                general-purpose AI service. Human review remains part of Ecotone&apos;s approach to
+                material customer decisions and outbound commercial communications.
               </p>
               <p>
-                We do not use customer communications to train or improve AI models. In particular,
-                personal data obtained through Meta messaging products is not used to create, develop,
-                train or improve AI models. Actual AI processing of Meta Platform Data remains
-                disabled until its permitted use under Meta&apos;s then-current Platform Terms,
-                Developer Policies and product-specific restrictions, and the relevant provider
-                safeguards, have been validated.
-              </p>
-              <p>
-                Privacy and data deletion requests relating to these systems are managed through{' '}
-                <a className="legal-link" href="mailto:info@ecotone.eco">
-                  info@ecotone.eco
-                </a>
-                , with internal management oversight. If you have questions about how a particular
-                interaction was processed, contact us at that address.
+                AI processing of Meta Platform Data is not currently enabled. We do not use customer
+                communications to train or improve AI models.
               </p>
             </section>
 
@@ -419,23 +413,23 @@ export default function PrivacyPolicyPage() {
                 <li>
                   Unsuccessful commercial enquiries that do not become bookings, together with their
                   associated CRM and messaging communications, may generally be retained for up to{' '}
-                  <strong>24 months after the last meaningful interaction</strong>, as Ecotone&apos;s
-                  proposed operational retention period for those records.
+                  <strong>24 months after the last meaningful interaction</strong>, subject to
+                  applicable legal requirements and Meta-specific deletion or retention requirements
+                  for Platform Data.
                 </li>
                 <li>
-                  That 24-month approach remains subject to applicable legal requirements and to
-                  Meta-specific deletion or retention requirements for Platform Data. Where those
-                  requirements call for earlier deletion, or where you submit a valid deletion
-                  request, we will delete or de-identify affected data as described in our{' '}
+                  Where applicable law or Meta requirements call for earlier deletion, or where you
+                  submit a valid deletion request, we will delete or de-identify affected data as
+                  described in our{' '}
                   <a className="legal-link" href="/data-deletion">
                     Data Deletion Instructions
                   </a>
-                  .
+                  , except where a valid legal basis requires continued retention.
                 </li>
                 <li>
                   Booking and customer records, and other statutory or accounting records, may be
-                  retained for longer where required for contractual performance, tax, dispute
-                  resolution or other legal reasons.
+                  retained for longer where required for contractual performance, tax, accounting,
+                  dispute resolution or other legal obligations.
                 </li>
                 <li>
                   Marketing information processed on the basis of consent may be retained until
@@ -476,6 +470,10 @@ export default function PrivacyPolicyPage() {
                 <li>Right to restriction of processing.</li>
                 <li>Right to data portability, where applicable.</li>
                 <li>Right to withdraw consent where processing relies on consent.</li>
+                <li>
+                  Right to lodge a complaint with the relevant data protection authority, where
+                  applicable.
+                </li>
               </ul>
               <p>
                 Rights under Peruvian data protection law, GDPR and UK GDPR may differ in scope and
@@ -486,6 +484,11 @@ export default function PrivacyPolicyPage() {
                   Data Deletion Instructions
                 </a>{' '}
                 page.
+              </p>
+              <p>
+                Where Peruvian law applies, you may also lodge a complaint with the Autoridad
+                Nacional de Protección de Datos Personales. Where GDPR or UK GDPR applies, you may
+                lodge a complaint with your local supervisory authority.
               </p>
             </section>
 
@@ -531,10 +534,10 @@ export default function PrivacyPolicyPage() {
                 again on every visit, and your preference is re-applied when you return.
               </p>
               <p>
-                You can change your choice by clearing cookies for this website in your browser, which
-                will cause the banner to appear again on your next visit. At present, the site does
-                not provide a separate always-visible &ldquo;Manage cookie preferences&rdquo; control
-                outside that banner.
+                You can change your choice at any time using the &ldquo;Manage cookie
+                preferences&rdquo; link in the website footer, which reopens the same consent banner.
+                You may also clear cookies for this website in your browser, which will cause the
+                banner to appear again on your next visit.
               </p>
             </section>
 

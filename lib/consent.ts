@@ -71,6 +71,23 @@ export function writeStoredConsent(choice: ConsentChoice): void {
   document.cookie = `${CONSENT_COOKIE}=${choice}; Max-Age=${CONSENT_COOKIE_MAX_AGE}; Path=/; SameSite=Lax${secure}`
 }
 
+/** Clear the stored consent choice so the banner can be shown again. */
+export function clearStoredConsent(): void {
+  if (typeof document === 'undefined') return
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${CONSENT_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax${secure}`
+}
+
+/** Custom event used to reopen the existing consent banner without a new UI pattern. */
+export const CONSENT_OPEN_EVENT = 'ecotone:open-consent'
+
+/** Ask the consent banner to reopen (clears the stored choice first). */
+export function openConsentPreferences(): void {
+  if (typeof window === 'undefined') return
+  clearStoredConsent()
+  window.dispatchEvent(new Event(CONSENT_OPEN_EVENT))
+}
+
 /** Push a Consent Mode v2 update reflecting the visitor's explicit choice. */
 export function applyConsent(choice: ConsentChoice): void {
   if (typeof window === 'undefined' || typeof window.gtag !== 'function') return

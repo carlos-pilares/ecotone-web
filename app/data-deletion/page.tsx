@@ -79,11 +79,9 @@ export default function DataDeletionPage() {
                 <a className="legal-link" href="mailto:info@ecotone.eco">
                   info@ecotone.eco
                 </a>{' '}
-                are managed with internal management oversight. If Meta or another platform notifies
-                us of a user deletion request relating to Platform Data we hold, we will assess that
-                request under the same operational process. At this stage Ecotone provides these
-                public deletion instructions rather than an automated Meta deletion callback, unless
-                Meta expressly requires a callback for the relevant app.
+                are handled by Ecotone. If Meta or another platform notifies us of a user deletion
+                request relating to Platform Data we hold, we will assess that request under the same
+                process.
               </p>
             </section>
 
@@ -116,8 +114,8 @@ export default function DataDeletionPage() {
                   received through Meta platforms where deletion is required; and
                 </li>
                 <li>
-                  tell you if we are unable to delete some information because a legal or
-                  operational exception applies.
+                  tell you if we are unable to delete some information because a valid legal basis
+                  for continued retention applies.
                 </li>
               </ul>
               <p>
@@ -131,16 +129,28 @@ export default function DataDeletionPage() {
             <section className="legal-section">
               <h2 className="legal-section-title">5. What we may retain</h2>
               <p>
-                In some cases we may need to retain certain information even after a deletion
-                request. Examples can include records we must keep for accounting, tax, regulatory,
-                fraud-prevention, dispute-resolution or other legal obligations, or information that
-                has been aggregated or de-identified so that it can no longer reasonably be linked to
-                you.
+                We may refuse or limit deletion only where a valid legal basis requires continued
+                retention. That may include, for example:
               </p>
+              <ul className="legal-list">
+                <li>
+                  compliance with a legal obligation, such as accounting, tax or regulatory
+                  record-keeping requirements;
+                </li>
+                <li>
+                  the establishment, exercise or defence of legal claims, including dispute
+                  resolution; or
+                </li>
+                <li>
+                  retention expressly required or permitted under applicable law, or under Meta
+                  Platform Terms where those terms allow retention because of an applicable legal or
+                  regulatory requirement.
+                </li>
+              </ul>
               <p>
-                If we refuse or limit deletion for a legitimate reason under applicable law or Meta
-                Platform Terms, we will explain the basis for that decision as far as we reasonably
-                can.
+                Information that has been aggregated or de-identified so that it can no longer
+                reasonably be linked to you may also be retained. If we refuse or limit deletion, we
+                will explain the legal basis for that decision as far as we reasonably can.
               </p>
             </section>
 
@@ -171,7 +181,8 @@ export default function DataDeletionPage() {
                 <a className="legal-link" href="mailto:info@ecotone.eco?subject=Privacy%20request">
                   info@ecotone.eco
                 </a>{' '}
-                with the subject line &ldquo;Privacy request&rdquo;.
+                with the subject line &ldquo;Privacy request&rdquo;. Where applicable, you also have
+                the right to lodge a complaint with the relevant data protection authority.
               </p>
             </section>
 

@@ -11,6 +11,7 @@ import {
   type FooterSocialItemResolved,
   type ResolvedFooterShell,
 } from '@/lib/resolveFooterShell'
+import { openConsentPreferences } from '@/lib/consent'
 import { isWhatsappHref, trackWhatsappClick } from '@/lib/trackWhatsappClick'
 import { CTA_IDS } from '@/lib/ctaIds'
 
@@ -266,7 +267,16 @@ export function SiteFooterView({
         ) : null}
       </div>
       <div className="foot-bottom">
-        {bottomBar.leftText ? <p className="foot-copy">{bottomBar.leftText}</p> : null}
+        <div className="foot-bottom-left">
+          {bottomBar.leftText ? <p className="foot-copy">{bottomBar.leftText}</p> : null}
+          <button
+            type="button"
+            className="foot-cookie-prefs"
+            onClick={() => openConsentPreferences()}
+          >
+            Manage cookie preferences
+          </button>
+        </div>
         {bottomBar.credentials.length > 0 ? (
           <div className="foot-certs">
             {bottomBar.credentials.map((item, i) => (

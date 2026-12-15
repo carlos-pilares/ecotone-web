@@ -3,7 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { syncAttributionWithConsent } from '@/lib/attribution'
-import { applyConsent, readStoredConsent, writeStoredConsent, type ConsentChoice } from '@/lib/consent'
+import {
+  applyConsent,
+  CONSENT_OPEN_EVENT,
+  readStoredConsent,
+  writeStoredConsent,
+  type ConsentChoice,
+} from '@/lib/consent'
 
 const DEV = process.env.NODE_ENV === 'development'
 
@@ -33,6 +39,12 @@ export function ConsentBanner() {
       return
     }
     setVisible(true)
+  }, [])
+
+  useEffect(() => {
+    const open = () => setVisible(true)
+    window.addEventListener(CONSENT_OPEN_EVENT, open)
+    return () => window.removeEventListener(CONSENT_OPEN_EVENT, open)
   }, [])
 
   const bannerRef = useRef<HTMLDivElement>(null)
