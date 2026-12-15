@@ -2,8 +2,10 @@ import type { Metadata } from 'next'
 
 import { EcotoneV2Client } from '@/components/EcotoneV2Client'
 import { IsotipoDefs } from '@/components/IsotipoDefs'
+import { LegalEntityIdentity } from '@/components/legal/LegalEntityIdentity'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
+import { ECOTONE_LEGAL_ENTITY } from '@/lib/ecotoneLegalEntity'
 
 import '../experiences/experience-surface.css'
 import '../privacy-policy/privacy-surface.css'
@@ -11,7 +13,7 @@ import '../privacy-policy/privacy-surface.css'
 export const metadata: Metadata = {
   title: 'Data Deletion Instructions | Ecotone',
   description:
-    'How to request deletion of personal data held by Ecotone S.A.C., including data received through Meta messaging platforms.',
+    'How to request deletion of personal data held by ECOTONE S.A.C. (Ecotone), including data received through Meta messaging platforms.',
 }
 
 export default function DataDeletionPage() {
@@ -30,10 +32,16 @@ export default function DataDeletionPage() {
             <section className="legal-section">
               <h2 className="legal-section-title">1. Overview</h2>
               <p>
-                This page explains how you can ask Ecotone S.A.C. (&ldquo;Ecotone&rdquo;,
-                &ldquo;we&rdquo;, &ldquo;us&rdquo; or &ldquo;our&rdquo;) to delete personal data we
-                hold about you. It covers data collected through{' '}
-                <a className="legal-link" href="https://www.ecotone.eco" target="_blank" rel="noopener noreferrer">
+                This page explains how you can ask {ECOTONE_LEGAL_ENTITY.legalName} (trading as{' '}
+                {ECOTONE_LEGAL_ENTITY.tradingName}; &ldquo;Ecotone&rdquo;, &ldquo;we&rdquo;,
+                &ldquo;us&rdquo; or &ldquo;our&rdquo;) to delete personal data we hold about you. It
+                covers data collected through{' '}
+                <a
+                  className="legal-link"
+                  href={ECOTONE_LEGAL_ENTITY.websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   ecotone.eco
                 </a>
                 , programme enquiries, email and phone, and data received through Meta platforms
@@ -51,11 +59,19 @@ export default function DataDeletionPage() {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">2. How to submit a deletion request</h2>
+              <h2 className="legal-section-title">2. Who we are</h2>
+              <LegalEntityIdentity roleLabel="Data controller" emailSubject="Data deletion request" />
+            </section>
+
+            <section className="legal-section">
+              <h2 className="legal-section-title">3. How to submit a deletion request</h2>
               <p>
                 To request deletion of your personal data, email{' '}
-                <a className="legal-link" href="mailto:info@ecotone.eco?subject=Data%20deletion%20request">
-                  info@ecotone.eco
+                <a
+                  className="legal-link"
+                  href={`mailto:${ECOTONE_LEGAL_ENTITY.email}?subject=Data%20deletion%20request`}
+                >
+                  {ECOTONE_LEGAL_ENTITY.email}
                 </a>{' '}
                 with the subject line <strong>Data deletion request</strong>.
               </p>
@@ -76,8 +92,8 @@ export default function DataDeletionPage() {
               <p>
                 You do not need a website account with Ecotone to make this request. Privacy and data
                 deletion requests sent to{' '}
-                <a className="legal-link" href="mailto:info@ecotone.eco">
-                  info@ecotone.eco
+                <a className="legal-link" href={`mailto:${ECOTONE_LEGAL_ENTITY.email}`}>
+                  {ECOTONE_LEGAL_ENTITY.email}
                 </a>{' '}
                 are handled by Ecotone. If Meta or another platform notifies us of a user deletion
                 request relating to Platform Data we hold, we will assess that request under the same
@@ -86,7 +102,7 @@ export default function DataDeletionPage() {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">3. Identity verification</h2>
+              <h2 className="legal-section-title">4. Identity verification</h2>
               <p>
                 We may ask for additional information to verify that the request comes from the
                 person whose data is concerned, or from someone authorised to act on their behalf.
@@ -100,7 +116,7 @@ export default function DataDeletionPage() {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">4. How we assess and process requests</h2>
+              <h2 className="legal-section-title">5. How we assess and process requests</h2>
               <p>After we receive a complete request, we will:</p>
               <ul className="legal-list">
                 <li>confirm receipt where practicable;</li>
@@ -127,7 +143,7 @@ export default function DataDeletionPage() {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">5. What we may retain</h2>
+              <h2 className="legal-section-title">6. What we may retain</h2>
               <p>
                 We may refuse or limit deletion only where a valid legal basis requires continued
                 retention. That may include, for example:
@@ -155,7 +171,7 @@ export default function DataDeletionPage() {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">6. Meta platform data</h2>
+              <h2 className="legal-section-title">7. Meta platform data</h2>
               <p>
                 If you interacted with Ecotone through WhatsApp, Instagram or Facebook Messenger, we
                 may hold message content and related metadata received through those channels. You
@@ -170,7 +186,7 @@ export default function DataDeletionPage() {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">7. Other privacy rights</h2>
+              <h2 className="legal-section-title">8. Other privacy rights</h2>
               <p>
                 Deletion is one of several privacy rights that may apply depending on your location.
                 For access, correction and other requests, see our{' '}
@@ -178,8 +194,11 @@ export default function DataDeletionPage() {
                   Privacy &amp; Cookie Policy
                 </a>{' '}
                 or email{' '}
-                <a className="legal-link" href="mailto:info@ecotone.eco?subject=Privacy%20request">
-                  info@ecotone.eco
+                <a
+                  className="legal-link"
+                  href={`mailto:${ECOTONE_LEGAL_ENTITY.email}?subject=Privacy%20request`}
+                >
+                  {ECOTONE_LEGAL_ENTITY.email}
                 </a>{' '}
                 with the subject line &ldquo;Privacy request&rdquo;. Where applicable, you also have
                 the right to lodge a complaint with the relevant data protection authority.
@@ -187,13 +206,9 @@ export default function DataDeletionPage() {
             </section>
 
             <section className="legal-section legal-contact">
-              <h2 className="legal-section-title">8. Contact</h2>
+              <h2 className="legal-section-title">9. Contact</h2>
               <p>Data deletion and privacy requests:</p>
-              <p>
-                <a className="legal-link" href="mailto:info@ecotone.eco?subject=Data%20deletion%20request">
-                  info@ecotone.eco
-                </a>
-              </p>
+              <LegalEntityIdentity roleLabel="Data controller" emailSubject="Data deletion request" />
             </section>
           </div>
         </main>

@@ -2,8 +2,10 @@ import type { Metadata } from 'next'
 
 import { EcotoneV2Client } from '@/components/EcotoneV2Client'
 import { IsotipoDefs } from '@/components/IsotipoDefs'
+import { LegalEntityIdentity } from '@/components/legal/LegalEntityIdentity'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
+import { ECOTONE_LEGAL_ENTITY } from '@/lib/ecotoneLegalEntity'
 
 import '../experiences/experience-surface.css'
 import '../privacy-policy/privacy-surface.css'
@@ -14,7 +16,7 @@ const BOOKING_TERMS_PDF_URL =
 export const metadata: Metadata = {
   title: 'Website Terms of Use | Ecotone',
   description:
-    'Terms governing use of the Ecotone website and related digital services operated by Ecotone S.A.C.',
+    'Terms governing use of the Ecotone website and related digital services operated by ECOTONE S.A.C.',
 }
 
 export default function TermsOfUsePage() {
@@ -34,12 +36,18 @@ export default function TermsOfUsePage() {
               <h2 className="legal-section-title">1. Introduction</h2>
               <p>
                 These Website Terms of Use (&ldquo;Terms&rdquo;) govern your access to and use of{' '}
-                <a className="legal-link" href="https://www.ecotone.eco" target="_blank" rel="noopener noreferrer">
+                <a
+                  className="legal-link"
+                  href={ECOTONE_LEGAL_ENTITY.websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   ecotone.eco
                 </a>{' '}
-                and related digital services operated by Ecotone S.A.C. (&ldquo;Ecotone&rdquo;,
-                &ldquo;we&rdquo;, &ldquo;us&rdquo; or &ldquo;our&rdquo;), including programme
-                information pages, enquiry forms and related online content.
+                and related digital services operated by {ECOTONE_LEGAL_ENTITY.legalName} (trading as{' '}
+                {ECOTONE_LEGAL_ENTITY.tradingName}; &ldquo;Ecotone&rdquo;, &ldquo;we&rdquo;,
+                &ldquo;us&rdquo; or &ldquo;our&rdquo;), including programme information pages, enquiry
+                forms and related online content.
               </p>
               <p>
                 By using this website, you agree to these Terms. If you do not agree, please do not
@@ -49,13 +57,7 @@ export default function TermsOfUsePage() {
 
             <section className="legal-section">
               <h2 className="legal-section-title">2. Who we are</h2>
-              <p>
-                This website is operated by Ecotone S.A.C. For general enquiries, contact{' '}
-                <a className="legal-link" href="mailto:info@ecotone.eco">
-                  info@ecotone.eco
-                </a>
-                .
-              </p>
+              <LegalEntityIdentity roleLabel="Website operator" />
               <p>
                 These Terms apply to use of the website and its digital services. They do not replace
                 programme-specific booking conditions for tourism products.
@@ -213,11 +215,7 @@ export default function TermsOfUsePage() {
             <section className="legal-section legal-contact">
               <h2 className="legal-section-title">12. Contact</h2>
               <p>Questions about these Website Terms of Use:</p>
-              <p>
-                <a className="legal-link" href="mailto:info@ecotone.eco">
-                  info@ecotone.eco
-                </a>
-              </p>
+              <LegalEntityIdentity roleLabel="Website operator" />
             </section>
           </div>
         </main>

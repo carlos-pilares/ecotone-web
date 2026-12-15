@@ -2,8 +2,10 @@ import type { Metadata } from 'next'
 
 import { EcotoneV2Client } from '@/components/EcotoneV2Client'
 import { IsotipoDefs } from '@/components/IsotipoDefs'
+import { LegalEntityIdentity } from '@/components/legal/LegalEntityIdentity'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
+import { ECOTONE_LEGAL_ENTITY } from '@/lib/ecotoneLegalEntity'
 
 import '../experiences/experience-surface.css'
 import './privacy-surface.css'
@@ -11,7 +13,7 @@ import './privacy-surface.css'
 export const metadata: Metadata = {
   title: 'Privacy & Cookie Policy | Ecotone',
   description:
-    'Learn how Ecotone S.A.C. collects, uses and protects personal data, including programme enquiries, messaging channels, cookies, analytics and advertising consent.',
+    'Learn how ECOTONE S.A.C. (Ecotone) collects, uses and protects personal data, including programme enquiries, messaging channels, cookies, analytics and advertising consent.',
 }
 
 export default function PrivacyPolicyPage() {
@@ -30,10 +32,16 @@ export default function PrivacyPolicyPage() {
             <section className="legal-section">
               <h2 className="legal-section-title">1. Introduction</h2>
               <p>
-                This Privacy &amp; Cookie Policy explains how Ecotone S.A.C. (&ldquo;Ecotone&rdquo;,
-                &ldquo;we&rdquo;, &ldquo;us&rdquo; or &ldquo;our&rdquo;) collects, uses, stores and
-                protects personal information when you visit{' '}
-                <a className="legal-link" href="https://www.ecotone.eco" target="_blank" rel="noopener noreferrer">
+                This Privacy &amp; Cookie Policy explains how {ECOTONE_LEGAL_ENTITY.legalName}{' '}
+                (trading as {ECOTONE_LEGAL_ENTITY.tradingName}; &ldquo;Ecotone&rdquo;, &ldquo;we&rdquo;,
+                &ldquo;us&rdquo; or &ldquo;our&rdquo;) collects, uses, stores and protects personal
+                information when you visit{' '}
+                <a
+                  className="legal-link"
+                  href={ECOTONE_LEGAL_ENTITY.websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   ecotone.eco
                 </a>
                 , enquire about a programme or experience, submit an application or booking enquiry,
@@ -41,11 +49,11 @@ export default function PrivacyPolicyPage() {
                 and analytics tools.
               </p>
               <p>
-                Ecotone S.A.C. operates ecotone.eco and provides conservation, experiential learning
-                and nature-based programmes in Peru. For privacy-related questions or requests,
-                contact us at{' '}
-                <a className="legal-link" href="mailto:info@ecotone.eco">
-                  info@ecotone.eco
+                {ECOTONE_LEGAL_ENTITY.legalName} operates ecotone.eco and provides conservation,
+                experiential learning and nature-based programmes in Peru. For privacy-related
+                questions or requests, contact us at{' '}
+                <a className="legal-link" href={`mailto:${ECOTONE_LEGAL_ENTITY.email}`}>
+                  {ECOTONE_LEGAL_ENTITY.email}
                 </a>
                 . Instructions for requesting deletion of personal data are also available on our{' '}
                 <a className="legal-link" href="/data-deletion">
@@ -57,32 +65,7 @@ export default function PrivacyPolicyPage() {
 
             <section className="legal-section">
               <h2 className="legal-section-title">2. Who we are</h2>
-              <p>
-                <span className="legal-meta-label">Data controller:</span> Ecotone S.A.C.
-                <br />
-                Website:{' '}
-                <a className="legal-link" href="https://www.ecotone.eco" target="_blank" rel="noopener noreferrer">
-                  https://www.ecotone.eco
-                </a>
-                <br />
-                Privacy contact:{' '}
-                <a className="legal-link" href="mailto:info@ecotone.eco">
-                  info@ecotone.eco
-                </a>
-              </p>
-              <p>
-                Under Peruvian data protection law (Ley N° 29733 and its regulations), the controller
-                identification provided to individuals should ordinarily include the legal entity
-                name, tax identification number (RUC) and a physical domicile. This website currently
-                publishes the legal entity name and privacy email contact above. Ecotone&apos;s RUC
-                and registered business domicile are not published on this page at present and should
-                be confirmed before relying on this section as a complete controller notice for
-                Peruvian law purposes. For privacy-related correspondence, please use{' '}
-                <a className="legal-link" href="mailto:info@ecotone.eco">
-                  info@ecotone.eco
-                </a>
-                .
-              </p>
+              <LegalEntityIdentity roleLabel="Data controller" />
             </section>
 
             <section className="legal-section">
@@ -389,10 +372,10 @@ export default function PrivacyPolicyPage() {
             <section className="legal-section">
               <h2 className="legal-section-title">12. International data transfers</h2>
               <p>
-                Ecotone S.A.C. is based in Peru. Because we use international technology and service
-                providers (including Meta, Google, Brevo, WeTravel, Make and hosting providers), your
-                information may be processed in Peru and in other countries where those providers
-                operate.
+                {ECOTONE_LEGAL_ENTITY.legalName} is based in Peru. Because we use international
+                technology and service providers (including Meta, Google, Brevo, WeTravel, Make and
+                hosting providers), your information may be processed in Peru and in other countries
+                where those providers operate.
               </p>
               <p>
                 Where applicable law requires safeguards for international transfers, we take
@@ -496,8 +479,8 @@ export default function PrivacyPolicyPage() {
               <h2 className="legal-section-title">16. How to exercise your privacy rights</h2>
               <p>
                 To exercise a privacy right or ask a question about your information, contact us at{' '}
-                <a className="legal-link" href="mailto:info@ecotone.eco">
-                  info@ecotone.eco
+                <a className="legal-link" href={`mailto:${ECOTONE_LEGAL_ENTITY.email}`}>
+                  {ECOTONE_LEGAL_ENTITY.email}
                 </a>
                 . Please use the subject line &ldquo;Privacy request&rdquo; and tell us what you are
                 asking for. We may need to verify your identity before responding where appropriate.
@@ -554,12 +537,8 @@ export default function PrivacyPolicyPage() {
 
             <section className="legal-section legal-contact">
               <h2 className="legal-section-title">20. Contact</h2>
-              <p>For any questions about this policy or your personal information, contact us at:</p>
-              <p>
-                <a className="legal-link" href="mailto:info@ecotone.eco">
-                  info@ecotone.eco
-                </a>
-              </p>
+              <p>For any questions about this policy or your personal information, contact:</p>
+              <LegalEntityIdentity roleLabel="Data controller" />
             </section>
           </div>
         </main>
