@@ -1998,6 +1998,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-3);
+  padding-bottom: calc(var(--space-3) + var(--consent-banner-offset, 0px));
   background: rgba(26, 18, 9, 0.72);
   backdrop-filter: blur(8px);
 }
@@ -2005,6 +2006,7 @@
 @media (min-width: 900px) {
   .mcv-modal-root {
     padding: var(--space-5);
+    padding-bottom: calc(var(--space-5) + var(--consent-banner-offset, 0px));
   }
 }
 
@@ -2012,7 +2014,7 @@
   position: relative;
   width: 100%;
   max-width: 880px;
-  max-height: 90svh;
+  max-height: calc(90svh - var(--consent-banner-offset, 0px));
   overflow-y: auto;
   background: var(--ecotone-brown-xdk);
   border: 1px solid rgba(144, 103, 48, 0.32);
@@ -2462,7 +2464,7 @@
   }
 
   .mcv-modal--split {
-    max-height: 92svh;
+    max-height: calc(92svh - var(--consent-banner-offset, 0px));
   }
 }
 

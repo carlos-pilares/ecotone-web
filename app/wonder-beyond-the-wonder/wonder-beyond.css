@@ -1481,6 +1481,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-3);
+  padding-bottom: calc(var(--space-3) + var(--consent-banner-offset, 0px));
   background: rgba(8, 10, 8, 0.72);
   backdrop-filter: blur(8px);
 }
@@ -1488,6 +1489,7 @@
 @media (min-width: 900px) {
   .wbtw-modal-root {
     padding: var(--space-5);
+    padding-bottom: calc(var(--space-5) + var(--consent-banner-offset, 0px));
   }
 }
 
@@ -1495,7 +1497,7 @@
   position: relative;
   width: 100%;
   max-width: 880px;
-  max-height: 90svh;
+  max-height: calc(90svh - var(--consent-banner-offset, 0px));
   overflow-y: auto;
   padding: clamp(28px, 4vw, 36px);
   background: #4e4133;
@@ -1801,8 +1803,8 @@
 
 .wbtw-modal--result {
   max-width: min(1200px, 100%);
-  max-height: 92svh;
-  height: min(92svh, 900px);
+  max-height: calc(92svh - var(--consent-banner-offset, 0px));
+  height: min(calc(92svh - var(--consent-banner-offset, 0px)), 900px);
   padding: 0;
   overflow: hidden;
   display: flex;
@@ -1813,6 +1815,7 @@
 
 .wbtw-modal-root:has(.wbtw-modal--result) {
   padding: 0;
+  padding-bottom: var(--consent-banner-offset, 0px);
   align-items: stretch;
 }
 
@@ -1825,6 +1828,7 @@
 @media (min-width: 900px) {
   .wbtw-modal-root:has(.wbtw-modal--result) {
     padding: var(--space-4);
+    padding-bottom: calc(var(--space-4) + var(--consent-banner-offset, 0px));
     align-items: center;
   }
 }
@@ -1833,8 +1837,8 @@
   .wbtw-modal--result {
     max-width: 100%;
     width: 100%;
-    height: 100svh;
-    max-height: 100svh;
+    height: calc(100svh - var(--consent-banner-offset, 0px));
+    max-height: calc(100svh - var(--consent-banner-offset, 0px));
     border-radius: 0;
     border: none;
   }
@@ -1852,14 +1856,14 @@
 @media (min-width: 900px) {
   .wbtw-modal--split {
     overflow: hidden;
-    max-height: min(760px, 90svh);
+    max-height: min(760px, calc(90svh - var(--consent-banner-offset, 0px)));
   }
 
   .wbtw-modal-layout {
     display: grid;
     grid-template-columns: minmax(300px, 38%) minmax(0, 1fr);
-    min-height: min(700px, 86svh);
-    max-height: min(760px, 90svh);
+    min-height: min(700px, calc(86svh - var(--consent-banner-offset, 0px)));
+    max-height: min(760px, calc(90svh - var(--consent-banner-offset, 0px)));
   }
 
   .wbtw-modal-promo {

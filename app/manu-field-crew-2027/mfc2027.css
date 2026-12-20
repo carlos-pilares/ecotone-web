@@ -719,6 +719,34 @@ html:has(.mfc2027-root) body {
   color: var(--mfc-accent);
 }
 
+/* Mobile stacking must follow the desktop grid rules so later columns cannot override it. */
+@media (max-width: 899px) {
+  .mfc2027-programme-lead,
+  .mfc2027-inclusions-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mfc2027-programme-lead {
+    gap: 32px;
+  }
+
+  .mfc2027-inclusions-grid {
+    gap: 24px;
+  }
+
+  .mfc2027-inclusions-col {
+    padding: 24px;
+  }
+
+  .mfc2027-inclusions-col h3 {
+    font-size: 22px;
+  }
+
+  .mfc2027-inclusions-col--included li span:last-child {
+    font-size: 14px;
+  }
+}
+
 /* Stories + partners + FAQ */
 .mfc2027-stories.mcv-stories,
 .mfc2027-root .mfc2027-stories {
@@ -842,7 +870,8 @@ html:has(.mfc2027-root) body {
   align-items: flex-start;
   justify-content: center;
   box-sizing: border-box;
-  padding: 97px 20px 24px;
+  /* Keep the dialog above the first-visit cookie banner. */
+  padding: 97px 20px calc(24px + var(--consent-banner-offset, 0px));
   background: var(--mfc-scrim);
   overflow: hidden;
 }
@@ -856,7 +885,7 @@ html:has(.mfc2027-root) body {
   width: min(640px, 100%);
   max-width: 100%;
   min-width: 0;
-  max-height: calc(100dvh - 120px);
+  max-height: calc(100dvh - 120px - var(--consent-banner-offset, 0px));
   overflow: hidden;
   background: var(--mfc-page);
   border-radius: 20px;
@@ -967,13 +996,13 @@ html:has(.mfc2027-root) body {
 
 @media (max-width: 899px) {
   .mfc2027-modal-root {
-    padding: 20px;
+    padding: 20px 20px calc(20px + var(--consent-banner-offset, 0px));
     align-items: flex-start;
   }
 
   .mfc2027-modal {
     width: 100%;
-    max-height: calc(100dvh - 40px);
+    max-height: calc(100dvh - 40px - var(--consent-banner-offset, 0px));
     padding: 20px;
     display: flex;
     flex-direction: column;

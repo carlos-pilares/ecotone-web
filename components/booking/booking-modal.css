@@ -3,6 +3,8 @@
 .ecotone-book-overlay {
   position: fixed;
   inset: 0;
+  /* Leave the first-visit cookie banner uncovered and clickable. */
+  bottom: var(--consent-banner-offset, 0px);
   z-index: 9000;
   background: rgba(26, 18, 9, 0.62);
   display: flex;
