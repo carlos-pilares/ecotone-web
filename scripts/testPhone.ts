@@ -70,6 +70,21 @@ function assertValidE164(
 
 // --- Peru (+51) ---
 assertValidE164('PE', '999 888 777', '+51999888777')
+{
+  const incomplete = validateAndBuildPhonePayload({
+    countryId: 'PE',
+    customCode: '',
+    phone: '99988877',
+  })
+  assert.equal(incomplete.ok, false, 'Peru 8-digit mobile must be invalid')
+  if (!incomplete.ok) {
+    assert.match(incomplete.error, /valid phone number/i)
+  }
+  assert.equal(
+    validatePhone({ countryId: 'PE', customCode: '', phone: '99988877' }),
+    'Please enter a valid phone number for the selected country.',
+  )
+}
 
 // --- UK (+44) ---
 assertValidE164('GB', '7856 123456', '+447856123456')

@@ -79,6 +79,26 @@ export const PHONE_INPUT_CLASS_PRESETS = {
     srOnly: 'mcv-sr-only',
     error: 'mcv-field-error',
   },
+  ecotone: {
+    field: 'ec-phone-field',
+    fieldSpan: 'ec-phone-field--span',
+    label: 'ec-field__label',
+    group: 'ec-phone-group',
+    groupCustom: 'ec-phone-group--custom',
+    code: 'ec-phone-code',
+    codeTrigger: 'ec-phone-code-trigger',
+    codeTriggerLabel: 'ec-phone-code-trigger-label',
+    codeChevron: 'ec-phone-code-chevron',
+    codeList: 'ec-phone-code-list',
+    codeOption: 'ec-phone-code-option',
+    codeOptionActive: 'ec-phone-code-option--active',
+    customWrap: 'ec-phone-custom',
+    numberInput: 'ec-phone-number',
+    numberWrap: '',
+    customInput: 'ec-phone-custom-input',
+    srOnly: 'ec-sr-only',
+    error: 'ec-phone-field-error',
+  },
   wbtw: {
     field: 'wbtw-field',
     fieldSpan: '',
@@ -110,6 +130,8 @@ export type PhoneInputProps = {
   placeholder?: string
   classNames?: PhoneInputClassNames
   labelId?: string
+  /** Fired when keyboard focus leaves the whole phone field. */
+  onBlur?: () => void
 }
 
 function mergeClassNames(custom?: PhoneInputClassNames): ResolvedClassNames {
@@ -226,6 +248,7 @@ export function PhoneInput({
   placeholder = 'Phone number',
   classNames: classNamesProp,
   labelId: labelIdProp,
+  onBlur,
 }: PhoneInputProps) {
   const generatedLabelId = useId()
   const labelId = labelIdProp ?? generatedLabelId
@@ -263,7 +286,20 @@ export function PhoneInput({
   )
 
   return (
-    <div className={fieldClass}>
+    <div
+      className={fieldClass}
+      data-invalid={error ? 'true' : undefined}
+      onBlur={
+        onBlur
+          ? (event) => {
+              const root = event.currentTarget
+              window.requestAnimationFrame(() => {
+                if (!root.contains(document.activeElement)) onBlur()
+              })
+            }
+          : undefined
+      }
+    >
       <span className={classNames.label} id={labelId}>
         {label}
       </span>

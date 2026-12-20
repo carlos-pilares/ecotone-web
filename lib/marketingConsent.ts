@@ -30,11 +30,24 @@ export const MARKETING_CONSENT_WORDING = {
     },
     supportingText: 'Optional. Opt out at any time.',
   },
+  '2026-12-19': {
+    title: 'Stay connected (optional)',
+    body: 'I agree to receive travel inspiration, conservation updates and offers from Ecotone via:',
+    options: {
+      email_whatsapp: 'Email & WhatsApp',
+      email: 'Email',
+      whatsapp: 'WhatsApp',
+    },
+    supportingText:
+      'Withdraw your consent at any time. See our Privacy Policy. WhatsApp requires a valid number.',
+  },
 } as const satisfies Record<string, MarketingConsentWording>
 
 export type MarketingConsentVersion = keyof typeof MARKETING_CONSENT_WORDING
 
 export const MARKETING_CONSENT_VERSION: MarketingConsentVersion = '2026-12-11'
+/** Updated optional-consent wording used by Manu Field Crew 2027. */
+export const MFC2027_MARKETING_CONSENT_VERSION: MarketingConsentVersion = '2026-12-19'
 
 export function isMarketingConsentSelection(value: unknown): value is MarketingConsentSelection {
   return typeof value === 'string' && (MARKETING_CONSENT_OPTIONS as readonly string[]).includes(value)
@@ -55,14 +68,28 @@ export function marketingPermissionsFromSelection(selection: MarketingConsentSel
   }
 }
 
+/** Independent channel permissions collapse back to the existing selection contract. */
+export function selectionFromPermissions(
+  email: boolean,
+  whatsapp: boolean,
+): MarketingConsentSelection | null {
+  if (email && whatsapp) return 'email_whatsapp'
+  if (email) return 'email'
+  if (whatsapp) return 'whatsapp'
+  return null
+}
+
 /** What the browser sends. The server derives permissions, timestamp and wording itself. */
 export type MarketingConsentClientInput = {
   selection: MarketingConsentSelection | null
   version: MarketingConsentVersion
 }
 
-export function buildMarketingConsentInput(selection: MarketingConsentSelection | null): MarketingConsentClientInput {
-  return { selection, version: MARKETING_CONSENT_VERSION }
+export function buildMarketingConsentInput(
+  selection: MarketingConsentSelection | null,
+  version: MarketingConsentVersion = MARKETING_CONSENT_VERSION,
+): MarketingConsentClientInput {
+  return { selection, version }
 }
 
 /** Stored evidence (`payload.marketingConsent`, preserved in `raw_payload`). */

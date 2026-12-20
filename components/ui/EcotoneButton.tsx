@@ -1,5 +1,7 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react'
 
+import './ecotone-button.css'
+
 const variantClass: Record<'primary' | 'secondary' | 'text', string> = {
   primary: 'ec-btn ec-btn--primary',
   secondary: 'ec-btn ec-btn--secondary',

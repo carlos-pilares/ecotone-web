@@ -28,20 +28,23 @@ export const MFC2027_TIMING_OPTIONS = [
 export const MFC2027_GROUP_SIZE_OPTIONS = ['Just me', '2', '3–4', '5+'] as const
 
 /** Landing / sticky / modal primary CTA. */
-export const MFC2027_CTA_GET_FULL_PROGRAMME = 'Get the full programme →'
+export const MFC2027_CTA_GET_FULL_PROGRAMME = 'Get the full programme'
+/** Compact header CTA. */
+export const MFC2027_CTA_HEADER = 'Get programme'
 /** @deprecated Prefer MFC2027_CTA_GET_FULL_PROGRAMME */
 export const MFC2027_CTA_SEE_DEPARTURES = MFC2027_CTA_GET_FULL_PROGRAMME
 
 /** Hero secondary — scrolls to departures. */
-export const MFC2027_CTA_EXPLORE_DEPARTURES = 'Explore 2027 departures →'
+export const MFC2027_CTA_EXPLORE_DEPARTURES = 'Explore 2027 departures'
 
 /** Result primary — opens WeTravel programme. */
-export const MFC2027_CTA_VIEW_FULL_PROGRAMME = 'View the full programme →'
+export const MFC2027_CTA_VIEW_FULL_PROGRAMME = 'View the full programme'
 /** @deprecated Prefer MFC2027_CTA_VIEW_FULL_PROGRAMME */
 export const MFC2027_CTA_VIEW_PROGRAMME_BOOK = MFC2027_CTA_VIEW_FULL_PROGRAMME
 
 /** Result secondary — opens Calendly (URL path /30min; event is 15 minutes). */
-export const MFC2027_CTA_BOOK_CALL = 'Book a 15-minute call →'
+export const MFC2027_CTA_BOOK_CALL = 'Find a time'
+export const MFC2027_CTA_WHATSAPP = 'Start a chat'
 
 /** Secondary link to the general Conservation Volunteer product page. */
 export const MFC2027_EXPLORE_CV_LABEL = 'Explore Conservation Volunteer'
@@ -57,6 +60,15 @@ export const MFC2027_FULL_PROGRAMME_PATH = '/experiences/conservation-volunteer'
 
 /** Existing Ecotone Calendly used by the MCV campaign. */
 export const MFC2027_CALENDLY_URL = 'https://calendly.com/ecotone-info/30min'
+
+/** Verified Ecotone business WhatsApp number used across the public site. */
+export const MFC2027_WHATSAPP_NUMBER = '51974781094'
+export const MFC2027_WHATSAPP_MESSAGE =
+  'Hi, I would like more information about Manu Field Crew 2027.'
+
+export function getMfc2027WhatsAppUrl(): string {
+  return `https://wa.me/${MFC2027_WHATSAPP_NUMBER}?text=${encodeURIComponent(MFC2027_WHATSAPP_MESSAGE)}`
+}
 
 /**
  * Single WeTravel trip for all 2027 fixed departures.
@@ -279,4 +291,16 @@ export type Mfc2027SessionData = {
   leadId: string
   travelTiming: string
   groupSize: string
+  firstName?: string
+}
+
+export function getMfc2027FirstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] ?? ''
+}
+
+export function formatMfc2027TravellersLabel(groupSize: string): string {
+  if (groupSize === 'Just me') return '1 traveller'
+  if (groupSize === '2') return '2 travellers'
+  if (!groupSize) return ''
+  return `${groupSize} travellers`
 }

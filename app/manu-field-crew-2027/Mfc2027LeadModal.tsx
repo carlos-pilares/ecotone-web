@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
@@ -7,10 +8,21 @@ import {
   PhoneInput,
   PHONE_INPUT_CLASS_PRESETS,
 } from '@/components/phone/PhoneInput'
-import { EnquiryPrivacyNotice } from '@/components/EnquiryPrivacyNotice'
-import { MarketingConsentField } from '@/components/MarketingConsentField'
+import {
+  EcotoneButton,
+  EcotoneExperienceContext,
+  EcotoneIconButton,
+  EcotoneMarketingConsent,
+  EcotoneSelectField,
+  EcotoneTextField,
+} from '@/components/ui'
 import type { ManuConservationVolunteerEnquiryPayload } from '@/lib/enquiryPayload'
-import { buildMarketingConsentInput, type MarketingConsentSelection } from '@/lib/marketingConsent'
+import {
+  buildMarketingConsentInput,
+  MFC2027_MARKETING_CONSENT_VERSION,
+  selectionRequiresWhatsapp,
+  type MarketingConsentSelection,
+} from '@/lib/marketingConsent'
 import {
   suggestCountryFromBrowser,
   validateAndBuildPhonePayload,
@@ -28,12 +40,13 @@ import {
   trackMfc2027SubmitError,
 } from '@/lib/trackMfc2027Analytics'
 
-import { WonderResponsiveImage } from '../wonder-beyond-the-wonder/WonderResponsiveImage'
-import { MCV_HERO_IMAGES } from '../manu-conservation-volunteer/manu-volunteer-images'
+import '@/components/ui/ecotone-forms.css'
 
 import { useMfc2027Campaign } from './Mfc2027CampaignContext'
 import {
+  getMfc2027FirstName,
   MFC2027_BASE_PRICE,
+  MFC2027_CAMPAIGN_NAME,
   MFC2027_CTA_GET_FULL_PROGRAMME,
   MFC2027_DURATION,
   MFC2027_GROUP_SIZE_OPTIONS,
@@ -70,6 +83,8 @@ function createEmptyForm(): FormState {
 
 const SAVE_ERROR_MESSAGE =
   'We couldn’t save your details. Please try again in a moment.'
+const PHONE_REQUIRED_FOR_WHATSAPP = 'Add a valid number or deselect WhatsApp marketing.'
+const PHONE_INVALID_MESSAGE = 'Enter a valid international phone number.'
 
 function resolveLandingPageUrl(): string {
   if (typeof window === 'undefined') return MFC2027_LANDING_PATH
@@ -130,33 +145,30 @@ function buildLeadPayload(
   }
 }
 
-function validateForm(form: FormState): FieldErrors {
+function validateForm(
+  form: FormState,
+  marketingSelection: MarketingConsentSelection | null,
+): FieldErrors {
   const errors: FieldErrors = {}
-  if (!form.fullName.trim()) errors.fullName = 'Required'
-  if (!form.email.trim()) errors.email = 'Required'
-  else if (!isValidEmail(form.email.trim())) errors.email = 'Enter a valid email'
-  if (!form.travelTiming) errors.travelTiming = 'Required'
-  if (!form.groupSize) errors.groupSize = 'Required'
+  if (!form.fullName.trim()) errors.fullName = 'Enter a valid value.'
+  if (!form.email.trim() || !isValidEmail(form.email.trim())) errors.email = 'Enter a valid value.'
+  if (!form.travelTiming) errors.travelTiming = 'Select an option.'
+  if (!form.groupSize) errors.groupSize = 'Select an option.'
   const phoneError = validatePhone({
     countryId: form.countryId,
     customCode: form.customCode,
     phone: form.phone,
   })
-  if (phoneError) errors.phone = phoneError
+  if (phoneError) errors.phone = PHONE_INVALID_MESSAGE
+  else if (selectionRequiresWhatsapp(marketingSelection) && !hasValidPhone(form)) {
+    errors.phone = PHONE_REQUIRED_FOR_WHATSAPP
+  }
   return errors
 }
 
 function hasValidPhone(form: FormState): boolean {
   const result = validateAndBuildPhonePayload({ countryId: form.countryId, customCode: form.customCode, phone: form.phone })
   return result.ok && Boolean(result.fields.phone)
-}
-
-function RequiredMark() {
-  return (
-    <span className="mcv-field-required" aria-hidden="true">
-      *
-    </span>
-  )
 }
 
 function persistSessionAndGo(
@@ -172,6 +184,7 @@ function persistSessionAndGo(
         leadId,
         travelTiming: form.travelTiming,
         groupSize: form.groupSize,
+        firstName: getMfc2027FirstName(form.fullName),
       }),
     )
   } catch {
@@ -209,6 +222,7 @@ function Mfc2027LeadModalInner({
   const closeRef = useRef<HTMLButtonElement>(null)
   const privacyNoticeShownAtRef = useRef<string | null>(null)
   const [form, setForm] = useState<FormState>(() => createEmptyForm())
+  const formRef = useRef(form)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
@@ -216,7 +230,12 @@ function Mfc2027LeadModalInner({
   const formStartTrackedRef = useRef(false)
 
   useEffect(() => {
+    formRef.current = form
+  }, [form])
+
+  useEffect(() => {
     formStartTrackedRef.current = false
+    privacyNoticeShownAtRef.current ??= new Date().toISOString()
   }, [])
 
   const noteFormStart = () => {
@@ -257,9 +276,39 @@ function Mfc2027LeadModalInner({
     return () => dialog.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  const validatePhoneField = (
+    nextForm: FormState = formRef.current,
+    nextSelection: MarketingConsentSelection | null = marketingSelection,
+  ) => {
+    const phoneError = validatePhone({
+      countryId: nextForm.countryId,
+      customCode: nextForm.customCode,
+      phone: nextForm.phone,
+    })
+    const nextPhoneError = phoneError
+      ? PHONE_INVALID_MESSAGE
+      : selectionRequiresWhatsapp(nextSelection) && !hasValidPhone(nextForm)
+        ? PHONE_REQUIRED_FOR_WHATSAPP
+        : null
+    setErrors((prev) => {
+      if (!nextPhoneError) {
+        if (!prev.phone) return prev
+        const next = { ...prev }
+        delete next.phone
+        return next
+      }
+      if (prev.phone === nextPhoneError) return prev
+      return { ...prev, phone: nextPhoneError }
+    })
+  }
+
   const updateField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     noteFormStart()
-    setForm((prev) => ({ ...prev, [key]: value }))
+    setForm((prev) => {
+      const next = { ...prev, [key]: value }
+      formRef.current = next
+      return next
+    })
     setErrors((prev) => {
       if (!prev[key]) return prev
       const next = { ...prev }
@@ -273,12 +322,12 @@ function Mfc2027LeadModalInner({
     event.preventDefault()
     if (isSubmitting) return
 
-    const nextErrors = validateForm(form)
+    const nextErrors = validateForm(form, marketingSelection)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
       trackMfc2027FormValidationError({
         missing_required: Object.keys(nextErrors).filter((k) => k !== 'phone'),
-        invalid_email: Boolean(nextErrors.email && nextErrors.email !== 'Required'),
+        invalid_email: Boolean(form.email.trim() && nextErrors.email),
         invalid_phone: Boolean(nextErrors.phone),
       })
       return
@@ -296,7 +345,10 @@ function Mfc2027LeadModalInner({
     setSubmitError('')
     try {
       const result = await submitEnquiry(buildLeadPayload(form, privacyNoticeShownAt), {
-        marketingConsent: buildMarketingConsentInput(marketingSelection),
+        marketingConsent: buildMarketingConsentInput(
+          marketingSelection,
+          MFC2027_MARKETING_CONSENT_VERSION,
+        ),
       })
       if (!result.ok) {
         setSubmitError(SAVE_ERROR_MESSAGE)
@@ -319,240 +371,182 @@ function Mfc2027LeadModalInner({
 
   return (
     <div
-      className="mcv-modal-root"
+      className="mfc2027-modal-root"
       role="presentation"
       onMouseDown={() => closeModal('backdrop')}
     >
       <div
         ref={dialogRef}
-        className="mcv-modal mcv-modal--split"
+        className="mfc2027-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <button
-          ref={closeRef}
-          type="button"
-          className="mcv-modal-close"
-          aria-label="Close"
-          onClick={() => closeModal('close_button')}
-        >
-          ×
-        </button>
+        <div className="mfc2027-modal-header">
+          <h2 id={titleId} className="mfc2027-modal-title">
+            Get the full programme
+          </h2>
+          <EcotoneIconButton
+            ref={closeRef}
+            className="mfc2027-modal-close"
+            aria-label="Close"
+            onClick={() => closeModal('close_button')}
+          />
+        </div>
+        <p className="mfc2027-modal-subtitle">
+          Tell us about your plans and explore the complete programme.
+        </p>
 
-        <div className="mcv-modal-layout">
-          <aside className="mcv-modal-promo" aria-label="Manu Field Crew">
-            <div className="mcv-modal-promo-media" aria-hidden>
-              <WonderResponsiveImage
-                manifest={MCV_HERO_IMAGES}
-                className="mcv-modal-promo-img"
-                pictureClassName="mcv-modal-promo-picture"
-                sizes="(min-width: 900px) 40vw, 100vw"
+        <form className="mfc2027-modal-form" onSubmit={onSubmit} noValidate>
+          <div className="mfc2027-modal-scroll">
+            <EcotoneExperienceContext
+              title={MFC2027_CAMPAIGN_NAME}
+              meta={`${MFC2027_DURATION} · USD 2,600 per person`}
+            />
+
+            <div className="mfc2027-form-grid">
+              <EcotoneTextField
+                id="mfc2027-full-name"
+                label="Full name"
+                type="text"
+                name="fullName"
+                autoComplete="name"
+                placeholder="Your full name"
+                value={form.fullName}
+                onChange={(e) => updateField('fullName', e.target.value)}
+                error={errors.fullName}
+                disabled={isSubmitting}
+                required
               />
-              <div className="mcv-modal-promo-scrim" />
+
+              <EcotoneTextField
+                id="mfc2027-email"
+                label="Email"
+                type="email"
+                name="email"
+                autoComplete="email"
+                placeholder="you@email.com"
+                value={form.email}
+                onChange={(e) => updateField('email', e.target.value)}
+                error={errors.email}
+                disabled={isSubmitting}
+                required
+              />
+
+              <PhoneInput
+                label="WhatsApp / phone (optional)"
+                labelId={phoneLabelId}
+                value={{
+                  countryId: form.countryId,
+                  customCode: form.customCode,
+                  phone: form.phone,
+                }}
+                onChange={(next) => {
+                  noteFormStart()
+                  const nextForm = {
+                    ...formRef.current,
+                    countryId: next.countryId,
+                    customCode: next.customCode,
+                    phone: next.phone,
+                  }
+                  setForm(nextForm)
+                  setErrors((prev) => {
+                    if (!prev.phone && !prev.countryId && !prev.customCode) return prev
+                    const cleared = { ...prev }
+                    delete cleared.phone
+                    delete cleared.countryId
+                    delete cleared.customCode
+                    return cleared
+                  })
+                  if (submitError) setSubmitError('')
+                }}
+                onBlur={() => validatePhoneField()}
+                error={errors.phone}
+                disabled={isSubmitting}
+                classNames={PHONE_INPUT_CLASS_PRESETS.ecotone}
+              />
+
+              <EcotoneSelectField
+                id="mfc2027-travel-timing"
+                label="Preferred travel period"
+                name="travelTiming"
+                placeholder="Select period"
+                value={form.travelTiming}
+                onChange={(e) => {
+                  updateField('travelTiming', e.target.value)
+                  trackMfc2027FormFieldSelect({
+                    field_name: 'travel_timing',
+                    field_value: e.target.value,
+                  })
+                }}
+                error={errors.travelTiming}
+                disabled={isSubmitting}
+                required
+              >
+                {MFC2027_TIMING_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </EcotoneSelectField>
+
+              <EcotoneSelectField
+                id="mfc2027-group-size"
+                label="Travellers"
+                name="groupSize"
+                placeholder="Select number"
+                value={form.groupSize}
+                onChange={(e) => {
+                  updateField('groupSize', e.target.value)
+                  trackMfc2027FormFieldSelect({
+                    field_name: 'group_size',
+                    field_value: e.target.value,
+                  })
+                }}
+                error={errors.groupSize}
+                disabled={isSubmitting}
+                required
+              >
+                {MFC2027_GROUP_SIZE_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </EcotoneSelectField>
             </div>
-            <div className="mcv-modal-promo-copy">
-              <p className="mcv-modal-promo-eyebrow">Manu Field Crew 2027</p>
-            </div>
-          </aside>
 
-          <div className="mcv-modal-form-panel">
-            <div className="mcv-modal-form-inner">
-              <p className="mfc2027-modal-context" aria-label="Manu Field Crew 2027">
-                <span className="mfc2027-modal-context__eyebrow">Manu Field Crew 2027</span>
+            <EcotoneMarketingConsent
+              value={marketingSelection}
+              version={MFC2027_MARKETING_CONSENT_VERSION}
+              disabled={isSubmitting}
+              onChange={(next) => {
+                setMarketingSelection(next)
+                validatePhoneField(formRef.current, next)
+              }}
+            />
+
+            {submitError ? (
+              <p className="mfc2027-modal-submit-error" role="alert">
+                {submitError}
               </p>
-              <h2 id={titleId} className="mcv-modal-title">
-                Your Amazon adventure starts here.
-              </h2>
-              <p className="mcv-modal-subtitle">
-                Tell us a little about your plans and get access to the full programme.
+            ) : null}
+
+            <div className="mfc2027-modal-footer">
+              <EcotoneButton type="submit" className="ec-btn--block" disabled={isSubmitting}>
+                {isSubmitting ? 'Sending your enquiry…' : MFC2027_CTA_GET_FULL_PROGRAMME}
+              </EcotoneButton>
+              <p className="mfc2027-modal-privacy-notice">
+                We’ll use your details to respond to your enquiry. See our{' '}
+                <Link href="/privacy-policy" className="mfc2027-modal-privacy-link">
+                  Privacy Policy
+                </Link>
+                .
               </p>
-
-              <form className="mcv-modal-form" onSubmit={onSubmit} noValidate>
-                <div className="mcv-form-grid">
-                  <label className="mcv-field">
-                    <span className="mcv-field-label">
-                      Full name <RequiredMark />
-                    </span>
-                    <input
-                      className="mcv-field-input"
-                      type="text"
-                      name="fullName"
-                      autoComplete="name"
-                      placeholder="Your full name"
-                      value={form.fullName}
-                      onChange={(e) => updateField('fullName', e.target.value)}
-                      aria-invalid={Boolean(errors.fullName)}
-                      disabled={isSubmitting}
-                      required
-                    />
-                    {errors.fullName ? (
-                      <span className="mcv-field-error" role="alert">
-                        {errors.fullName}
-                      </span>
-                    ) : null}
-                  </label>
-
-                  <label className="mcv-field">
-                    <span className="mcv-field-label">
-                      Email <RequiredMark />
-                    </span>
-                    <input
-                      className="mcv-field-input"
-                      type="email"
-                      name="email"
-                      autoComplete="email"
-                      placeholder="you@email.com"
-                      value={form.email}
-                      onChange={(e) => updateField('email', e.target.value)}
-                      aria-invalid={Boolean(errors.email)}
-                      disabled={isSubmitting}
-                      required
-                    />
-                    {errors.email ? (
-                      <span className="mcv-field-error" role="alert">
-                        {errors.email}
-                      </span>
-                    ) : null}
-                  </label>
-
-                  <PhoneInput
-                    label="WhatsApp / Phone (optional)"
-                    labelId={phoneLabelId}
-                    value={{
-                      countryId: form.countryId,
-                      customCode: form.customCode,
-                      phone: form.phone,
-                    }}
-                    onChange={(next) => {
-                      noteFormStart()
-                      setForm((prev) => ({
-                        ...prev,
-                        countryId: next.countryId,
-                        customCode: next.customCode,
-                        phone: next.phone,
-                      }))
-                      setErrors((prev) => {
-                        if (!prev.phone && !prev.countryId && !prev.customCode) return prev
-                        const cleared = { ...prev }
-                        delete cleared.phone
-                        delete cleared.countryId
-                        delete cleared.customCode
-                        return cleared
-                      })
-                      if (submitError) setSubmitError('')
-                    }}
-                    error={errors.phone}
-                    disabled={isSubmitting}
-                    classNames={PHONE_INPUT_CLASS_PRESETS.mcv}
-                  />
-
-                  <label className="mcv-field">
-                    <span className="mcv-field-label">
-                      When would you like to join? <RequiredMark />
-                    </span>
-                    <select
-                      className="mcv-field-input"
-                      name="travelTiming"
-                      value={form.travelTiming}
-                      onChange={(e) => {
-                        updateField('travelTiming', e.target.value)
-                        trackMfc2027FormFieldSelect({
-                          field_name: 'travel_timing',
-                          field_value: e.target.value,
-                        })
-                      }}
-                      aria-invalid={Boolean(errors.travelTiming)}
-                      disabled={isSubmitting}
-                      required
-                    >
-                      <option value="">Select…</option>
-                      {MFC2027_TIMING_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                    {errors.travelTiming ? (
-                      <span className="mcv-field-error" role="alert">
-                        {errors.travelTiming}
-                      </span>
-                    ) : null}
-                  </label>
-
-                  <label className="mcv-field">
-                    <span className="mcv-field-label">
-                      How many people would join? <RequiredMark />
-                    </span>
-                    <select
-                      className="mcv-field-input"
-                      name="groupSize"
-                      value={form.groupSize}
-                      onChange={(e) => {
-                        updateField('groupSize', e.target.value)
-                        trackMfc2027FormFieldSelect({
-                          field_name: 'group_size',
-                          field_value: e.target.value,
-                        })
-                      }}
-                      aria-invalid={Boolean(errors.groupSize)}
-                      disabled={isSubmitting}
-                      required
-                    >
-                      <option value="">Select…</option>
-                      {MFC2027_GROUP_SIZE_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                    {errors.groupSize ? (
-                      <span className="mcv-field-error" role="alert">
-                        {errors.groupSize}
-                      </span>
-                    ) : null}
-                  </label>
-                </div>
-
-                <MarketingConsentField
-
-                  value={marketingSelection}
-
-                  onChange={setMarketingSelection}
-
-                  whatsappAvailable={hasValidPhone(form)}
-
-                  theme="dark"
-
-                  disabled={isSubmitting}
-
-                />
-
-
-                {submitError ? (
-                  <p className="mcv-modal-submit-error" role="alert">
-                    {submitError}
-                  </p>
-                ) : null}
-
-                <div className="mcv-modal-actions mcv-modal-actions--single">
-                  <button type="submit" className="mcv-cta mcv-cta--prominent" disabled={isSubmitting}>
-                    {isSubmitting ? 'Sending…' : MFC2027_CTA_GET_FULL_PROGRAMME}
-                  </button>
-                </div>
-                <div className="mcv-modal-form-footer">
-                  <EnquiryPrivacyNotice
-                    className="mcv-modal-privacy-notice"
-                    linkClassName="mcv-modal-privacy-link"
-                    shownAtRef={privacyNoticeShownAtRef}
-                  />
-                  <p className="mcv-modal-note">No commitment required.</p>
-                </div>
-              </form>
+              <p className="mfc2027-modal-note">No commitment to book.</p>
             </div>
           </div>
-        </div>
+        </form>
       </div>
     </div>
   )

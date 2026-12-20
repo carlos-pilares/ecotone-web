@@ -1,6 +1,7 @@
 'use client'
 
 import { PartnersBand } from '@/components/shared/PartnersBand'
+import { EcotoneFaqList } from '@/components/ui'
 import type { PartnerDoc } from '@/lib/queries'
 
 import { WonderJourneyCardImage, WonderResponsiveImage } from '../wonder-beyond-the-wonder/WonderResponsiveImage'
@@ -18,7 +19,11 @@ import { Mfc2027CtaLink } from './Mfc2027CtaLink'
 import { Mfc2027DeparturesSection } from './Mfc2027DeparturesSection'
 import { Mfc2027LeadModal } from './Mfc2027LeadModal'
 import { Mfc2027StickyHeader } from './Mfc2027StickyHeader'
-import { MFC2027_PRICE_FROM_DISPLAY } from './mfc2027-campaign'
+import {
+  MFC2027_CTA_EXPLORE_DEPARTURES,
+  MFC2027_CTA_GET_FULL_PROGRAMME,
+  MFC2027_PRICE_FROM_DISPLAY,
+} from './mfc2027-campaign'
 import {
   MFC2027_CLOSING_CTA,
   MFC2027_CREW_MOSAIC_BOTTOM,
@@ -48,22 +53,59 @@ const HERO_VARIANTS = {
   d: MCV_FIELDWORK_SUPPORT[1],
 } as const
 
+const MFC2027_FAQS = [
+  {
+    question: "Can I join if I'm travelling solo or with friends?",
+    answer:
+      'Yes. The programme welcomes solo travellers, couples and small groups. Everyone joins the same international crew structure at the station.',
+  },
+  {
+    question: 'Do I need previous conservation experience?',
+    answer:
+      'No previous field experience is required. Training and orientation are built into the programme before project work begins.',
+  },
+  {
+    question: 'How physically demanding is it?',
+    answer:
+      'Expect practical field days in warm, humid rainforest conditions and long active days during transport transitions.',
+  },
+  {
+    question: 'What is accommodation like?',
+    answer:
+      "You'll stay at the Manu Learning Centre in shared accommodation suited to multi-week conservation placements.",
+  },
+  {
+    question: 'How do arrivals and departures work?',
+    answer:
+      'Departures run on fixed Monday start dates. Detailed logistics and final planning information are shared after enquiry.',
+  },
+  {
+    question: 'What does the price include?',
+    answer: `Public price is ${MFC2027_PRICE_FROM_DISPLAY} per person. A full inclusion/exclusion breakdown is provided with the programme pack.`,
+  },
+  {
+    question: 'Is support available during the programme?',
+    answer:
+      'Yes. Participants are supported by the station and conservation team throughout the four-week placement.',
+  },
+]
+
 const EXPERIENCE_PILLARS = [
   {
-    title: 'Purpose',
-    subtitle: 'Real conservation work',
+    kicker: 'Purpose',
+    title: 'Real conservation work',
     body: 'Contribute to biodiversity monitoring, field data collection and practical research support in Manu.',
     image: MCV_FIELDWORK_SUPPORT[0],
   },
   {
-    title: 'Belonging',
-    subtitle: 'An international crew',
+    kicker: 'Belonging',
+    title: 'An international crew',
     body: 'Share the experience with people from different countries united by nature, fieldwork and exploration.',
     image: MCV_FIELDWORK_SUPPORT[2],
   },
   {
-    title: 'Adventure',
-    subtitle: 'Life in the Peruvian Amazon',
+    kicker: 'Adventure',
+    title: 'Life in the Peruvian Amazon',
     body: 'Experience daily station life and rainforest routes in one of the world’s most biodiverse regions.',
     image: MFC2027_EXPERIENCE_ADVENTURE,
   },
@@ -85,11 +127,26 @@ const PROGRAMME_OVERVIEW_ITEMS = [
 ] as const
 
 const INCLUDED_ITEMS = [
-  'Accommodation for the full programme duration',
-  'Fieldwork orientation and research training',
-  'Conservation project supervision and support',
-  'All meals from the start of field operations',
-  'Programme transport between Cusco and the station',
+  {
+    title: 'Accommodation',
+    body: 'Accommodation for the full programme duration.',
+  },
+  {
+    title: 'Fieldwork orientation & training',
+    body: 'Fieldwork orientation and research training.',
+  },
+  {
+    title: 'Conservation project support',
+    body: 'Conservation project supervision and support.',
+  },
+  {
+    title: 'Meals',
+    body: 'All meals from the start of field operations.',
+  },
+  {
+    title: 'Programme transport',
+    body: 'Transport between Cusco and the station.',
+  },
 ] as const
 
 const NOT_INCLUDED_ITEMS = [
@@ -99,30 +156,30 @@ const NOT_INCLUDED_ITEMS = [
   'Any private add-ons not listed in your programme confirmation',
 ] as const
 
+const STAY_CARDS = [
+  {
+    kicker: 'Accommodation',
+    title: 'Your accommodation',
+    body: 'Shared, practical rooms designed for multi-week field stays.',
+    image: MFC2027_STAY_ACCOMMODATION,
+  },
+  {
+    kicker: 'Research',
+    title: 'Research station life',
+    body: 'Daily rhythms shaped by conservation work, learning and rainforest living.',
+    image: MFC2027_STAY_STATION_LIFE,
+  },
+  {
+    kicker: 'Community',
+    title: 'Shared spaces',
+    body: 'Common areas where the crew gathers to rest, eat and exchange experiences.',
+    image: MFC2027_STAY_SHARED_SPACES,
+  },
+] as const
+
 function InlinePhotoCredit({ credit }: { credit?: string }) {
   if (!credit) return null
   return <ManuVolunteerPhotoCredit credit={credit} className="mfc2027-photo-credit" />
-}
-
-function InclusionIcon({ kind }: { kind: 'check' | 'minus' }) {
-  if (kind === 'minus') {
-    return (
-      <svg className="mfc2027-inclusion-icon" viewBox="0 0 20 20" aria-hidden focusable="false">
-        <path
-          fill="currentColor"
-          d="M4.5 10a.75.75 0 0 1 .75-.75h9.5a.75.75 0 0 1 0 1.5h-9.5A.75.75 0 0 1 4.5 10Z"
-        />
-      </svg>
-    )
-  }
-  return (
-    <svg className="mfc2027-inclusion-icon" viewBox="0 0 20 20" aria-hidden focusable="false">
-      <path
-        fill="currentColor"
-        d="M16.03 5.47a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L3.97 9.03a.75.75 0 0 1 1.06-1.06l3.22 3.22 6.72-6.72a.75.75 0 0 1 1.06 0Z"
-      />
-    </svg>
-  )
 }
 
 function Mfc2027PageInner({
@@ -137,53 +194,39 @@ function Mfc2027PageInner({
   const heroImage = HERO_VARIANTS[heroVariant]
 
   return (
-    <main className={`mcv-page mfc2027-page mfc2027-page--hero-${heroVariant}`}>
+    <main className={`mfc2027-page mfc2027-page--hero-${heroVariant}`}>
       <Mfc2027StickyHeader />
 
-      {heroVariant === 'd' ? (
-        <section
-          id="hero"
-          className="mfc2027-anchor mfc2027-hero-split mfc2027-hero-split--d"
-          aria-labelledby="mfc2027-hero-title"
-        >
-          <div className="mfc2027-hero-split__panel mfc2027-hero-split__panel--text">
-            <div className="mfc2027-hero-split__content">
-              <p className="mfc2027-hero-eyebrow">Manu Field Crew 2027</p>
-              <h1 id="mfc2027-hero-title" className="mcv-hero-title mfc2027-hero-title">
-                <span className="mcv-hero-title-line mcv-hero-title-line--manu">
-                  Four weeks in the Amazon.
-                </span>
-                <span className="mcv-hero-title-line mcv-hero-title-line--crew">Be part of the crew.</span>
-              </h1>
-              <div className="mfc2027-hero-lower">
-                <p className="mcv-hero-lead">
-                  Real conservation. Extraordinary nature. An adventure shared with an international
-                  crew.
-                </p>
-                <div className="mcv-hero-action mfc2027-hero-action">
-                  <div className="mfc2027-hero-action-primary">
-                    <p className="mfc2027-product-clarity">
-                      <span className="mfc2027-product-clarity-price">{MFC2027_PRICE_FROM_DISPLAY}</span>
-                      <span> per person</span>
-                    </p>
-                    <Mfc2027CtaLink
-                      className="mcv-hero-cta"
-                      variant="prominent"
-                      ctaLocation="hero"
-                      ariaLabel="Get the full programme"
-                    >
-                      Get the full programme →
-                    </Mfc2027CtaLink>
-                  </div>
-                  <a href="#departures-2027" className="mfc2027-hero-secondary-link">
-                    Explore 2027 departures →
-                  </a>
-                </div>
-              </div>
-            </div>
+      <section
+        id="hero"
+        className="mfc2027-anchor mfc2027-hero-split mfc2027-hero-split--d"
+        aria-labelledby="mfc2027-hero-title"
+      >
+        <div className="mfc2027-hero-split__inner">
+          <div className="mfc2027-hero-copy">
+            <p className="mfc2027-eyebrow mfc2027-eyebrow--on-dark">Manu Field Crew 2027</p>
+            <h1 id="mfc2027-hero-title" className="mfc2027-hero-title">
+              <span>Four weeks in the Amazon.</span>
+              <span className="mfc2027-hero-title__accent">Be part of the crew.</span>
+            </h1>
+            <p className="mfc2027-hero-lead">
+              Real conservation. Extraordinary nature. An adventure shared with an international
+              crew.
+            </p>
+            <p className="mfc2027-hero-price">{MFC2027_PRICE_FROM_DISPLAY} per person</p>
+            <Mfc2027CtaLink
+              variant="prominent"
+              ctaLocation="hero"
+              ariaLabel="Get the full programme"
+            >
+              {MFC2027_CTA_GET_FULL_PROGRAMME}
+            </Mfc2027CtaLink>
+            <a href="#departures-2027" className="mfc2027-text-link mfc2027-text-link--on-dark mfc2027-text-link--chevron">
+              {MFC2027_CTA_EXPLORE_DEPARTURES}
+            </a>
           </div>
 
-          <div className="mfc2027-hero-split__panel mfc2027-hero-split__panel--media">
+          <div className="mfc2027-hero-media">
             <WonderResponsiveImage
               manifest={heroImage}
               className="mfc2027-hero-split__media"
@@ -192,100 +235,48 @@ function Mfc2027PageInner({
               priority
             />
           </div>
-        </section>
-      ) : (
-        <section
-          id="hero"
-          className={`mcv-hero mfc2027-anchor mfc2027-hero mfc2027-hero--${heroVariant}`}
-          aria-labelledby="mfc2027-hero-title"
-        >
-          <div className="mcv-hero-bg" aria-hidden>
-            <WonderResponsiveImage
-              manifest={heroImage}
-              className="mcv-media mcv-hero-media mfc2027-hero-media"
-              pictureClassName="mfc2027-hero-picture"
-              priority
-            />
-            <div className="mcv-hero-overlay" />
-          </div>
+        </div>
+      </section>
 
-          <div className="mcv-container mcv-hero-container">
-            <div className="mcv-hero-inner">
-              <p className="mfc2027-hero-eyebrow">Manu Field Crew 2027</p>
-              <h1 id="mfc2027-hero-title" className="mcv-hero-title mfc2027-hero-title">
-                <span className="mcv-hero-title-line mcv-hero-title-line--manu">
-                  Four weeks in the Amazon.
-                </span>
-                <span className="mcv-hero-title-line mcv-hero-title-line--crew">Be part of the crew.</span>
-              </h1>
-              <div className="mfc2027-hero-lower">
-                <p className="mcv-hero-lead">
-                  Real conservation. Extraordinary nature. An adventure shared with an international
-                  crew.
-                </p>
-                <div className="mcv-hero-action mfc2027-hero-action">
-                  <div className="mfc2027-hero-action-primary">
-                    <p className="mfc2027-product-clarity">
-                      <span className="mfc2027-product-clarity-price">{MFC2027_PRICE_FROM_DISPLAY}</span>
-                      <span> per person</span>
-                    </p>
-                    <Mfc2027CtaLink
-                      className="mcv-hero-cta"
-                      variant="prominent"
-                      ctaLocation="hero"
-                      ariaLabel="Get the full programme"
-                    >
-                      Get the full programme →
-                    </Mfc2027CtaLink>
-                  </div>
-                  <a href="#departures-2027" className="mfc2027-hero-secondary-link">
-                    Explore 2027 departures →
-                  </a>
-                </div>
-              </div>
-            </div>
+      <section id="the-experience" className="mfc2027-section mfc2027-anchor">
+        <div className="mfc2027-container">
+          <div className="mfc2027-section-head">
+            <h2 className="mfc2027-section-title">The experience</h2>
+            <p className="mfc2027-section-lede">
+              Four weeks of purpose, discovery and shared experiences in the Peruvian Amazon.
+            </p>
           </div>
-        </section>
-      )}
-
-      <section id="the-experience" className="mcv-section mcv-section--warm mfc2027-anchor">
-        <div className="mcv-container">
-          <h2 className="mcv-section-title mcv-section-title--large">The experience</h2>
-          <p className="mfc2027-section-intro">
-            Four weeks of purpose, discovery and shared experiences in the Peruvian Amazon.
-          </p>
-          <div className="mfc2027-pillars">
+          <div className="mfc2027-card-grid">
             {EXPERIENCE_PILLARS.map((item) => (
-              <article key={item.title} className="mfc2027-pillar">
-                <div className="mfc2027-pillar-media" aria-hidden={false}>
+              <article key={item.title} className="mfc2027-photo-card">
+                <div className="mfc2027-photo-card__media">
                   <WonderJourneyCardImage
                     image={item.image}
-                    className="mfc2027-pillar-img"
+                    className="mfc2027-fill-img"
                     sizes="(min-width: 1200px) 30vw, (min-width: 860px) 32vw, 100vw"
                   />
                 </div>
-                <p className="mfc2027-pillar-title">{item.title}</p>
-                <h3>{item.subtitle}</h3>
-                <p>{item.body}</p>
+                <div className="mfc2027-photo-card__body">
+                  <p className="mfc2027-photo-card__kicker">{item.kicker}</p>
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
+                </div>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="crew" className="mcv-section mcv-section--dark mfc2027-anchor mfc2027-crew">
-        <div className="mcv-container">
-          <p className="mfc2027-section-eyebrow mfc2027-section-eyebrow--on-dark">Find your people</p>
-          <h2 className="mcv-section-title mcv-section-title--large mfc2027-crew-title">
-            <span className="mfc2027-crew-title-line">Come solo. Come with friends.</span>
-            <span className="mfc2027-crew-title-line mfc2027-crew-title-line--accent">
-              Be part of the crew.
-            </span>
-          </h2>
-          <p className="mfc2027-section-intro mfc2027-section-intro--dark">
-            You don&apos;t need to know anyone before you arrive. Share four weeks of discovery,
-            conservation and rainforest life with people who share your curiosity for nature.
-          </p>
+      <section id="crew" className="mfc2027-section mfc2027-section--dark mfc2027-anchor">
+        <div className="mfc2027-container">
+          <div className="mfc2027-section-head">
+            <p className="mfc2027-eyebrow mfc2027-eyebrow--emphasis">Find your people</p>
+            <h2 className="mfc2027-section-title">Come solo. Come with friends. Be part of the crew.</h2>
+            <p className="mfc2027-section-lede">
+              You don&apos;t need to know anyone before you arrive. Share four weeks of discovery,
+              conservation and rainforest life with people who share your curiosity for nature.
+            </p>
+          </div>
 
           <div className="mfc2027-crew-mosaic">
             <div className="mfc2027-crew-mosaic__main mfc2027-media-frame">
@@ -330,21 +321,20 @@ function Mfc2027PageInner({
         </div>
       </section>
 
-      <section
-        id="programme"
-        className="mcv-section mcv-section--parchment mfc2027-anchor mfc2027-programme"
-      >
-        <div className="mcv-container">
-          <h2 className="mcv-section-title mcv-section-title--large">What you&apos;ll be doing</h2>
-          <p className="mfc2027-section-intro">
-            Four weeks of practical conservation work, field learning and everyday life at a working
-            rainforest research station. Here is what your days in Manu are built around.
-          </p>
+      <section id="programme" className="mfc2027-section mfc2027-section--cream mfc2027-anchor">
+        <div className="mfc2027-container">
+          <div className="mfc2027-section-head">
+            <h2 className="mfc2027-section-title">What you&apos;ll be doing</h2>
+            <p className="mfc2027-section-lede">
+              Four weeks of practical conservation work, field learning and everyday life at a working
+              rainforest research station.
+            </p>
+          </div>
           <div className="mfc2027-programme-lead">
             <article className="mfc2027-programme-lead-media mfc2027-media-frame">
               <WonderJourneyCardImage
                 image={MCV_FIELDWORK_FEATURED}
-                className="mfc2027-programme-lead-img"
+                className="mfc2027-fill-img"
                 sizes="(min-width: 900px) 48vw, 100vw"
               />
               <InlinePhotoCredit credit={MCV_FIELDWORK_FEATURED.photoCredit} />
@@ -355,7 +345,7 @@ function Mfc2027PageInner({
                   <span className="mfc2027-programme-item__index" aria-hidden="true">
                     {String(index + 1).padStart(2, '0')}
                   </span>
-                  <div className="mfc2027-programme-item__copy">
+                  <div>
                     <h3>{item.title}</h3>
                     <p>{item.body}</p>
                   </div>
@@ -366,15 +356,16 @@ function Mfc2027PageInner({
         </div>
       </section>
 
-      <section
-        id="where-youll-stay"
-        className="mcv-section mcv-section--cream mfc2027-anchor mfc2027-stay"
-      >
-        <div className="mcv-container">
-          <p className="mfc2027-section-eyebrow">Your home in the Amazon</p>
-          <h2 className="mcv-section-title mcv-section-title--large">
-            Life at the Manu Learning Centre.
-          </h2>
+      <section id="where-youll-stay" className="mfc2027-section mfc2027-anchor">
+        <div className="mfc2027-container">
+          <div className="mfc2027-section-head">
+            <p className="mfc2027-eyebrow">Your home in the Amazon</p>
+            <h2 className="mfc2027-section-title">Life at the Manu Learning Centre.</h2>
+            <p className="mfc2027-section-lede">
+              More than a place to stay, the Manu Learning Centre is a working rainforest research
+              station where conservation, science and everyday life come together.
+            </p>
+          </div>
 
           <div className="mfc2027-stay-hero-media mfc2027-media-frame">
             <WonderJourneyCardImage
@@ -384,78 +375,62 @@ function Mfc2027PageInner({
             />
           </div>
 
-          <p className="mfc2027-section-intro mfc2027-stay-intro">
-            More than a place to stay, the Manu Learning Centre is a working rainforest research
-            station where conservation, science and everyday life come together.
-          </p>
-
-          <div className="mfc2027-stay-modules">
-            <article className="mfc2027-stay-module">
-              <div className="mfc2027-stay-module__media mfc2027-media-frame">
-                <WonderJourneyCardImage
-                  image={MFC2027_STAY_ACCOMMODATION}
-                  className="mfc2027-fill-img"
-                  sizes="(min-width: 900px) 28vw, 100vw"
-                />
-              </div>
-              <h3>Your accommodation</h3>
-              <p>Shared, practical rooms designed for multi-week field stays.</p>
-            </article>
-            <article className="mfc2027-stay-module">
-              <div className="mfc2027-stay-module__media mfc2027-media-frame">
-                <WonderJourneyCardImage
-                  image={MFC2027_STAY_STATION_LIFE}
-                  className="mfc2027-fill-img"
-                  sizes="(min-width: 900px) 28vw, 100vw"
-                />
-              </div>
-              <h3>Research station life</h3>
-              <p>Daily rhythms shaped by conservation work, learning and rainforest living.</p>
-            </article>
-            <article className="mfc2027-stay-module">
-              <div className="mfc2027-stay-module__media mfc2027-media-frame">
-                <WonderJourneyCardImage
-                  image={MFC2027_STAY_SHARED_SPACES}
-                  className="mfc2027-fill-img"
-                  sizes="(min-width: 900px) 28vw, 100vw"
-                />
-              </div>
-              <h3>Shared spaces</h3>
-              <p>Common areas where the crew gathers to rest, eat and exchange experiences.</p>
-            </article>
+          <div className="mfc2027-card-grid">
+            {STAY_CARDS.map((item) => (
+              <article key={item.title} className="mfc2027-photo-card">
+                <div className="mfc2027-photo-card__media">
+                  <WonderJourneyCardImage
+                    image={item.image}
+                    className="mfc2027-fill-img"
+                    sizes="(min-width: 900px) 28vw, 100vw"
+                  />
+                </div>
+                <div className="mfc2027-photo-card__body">
+                  <p className="mfc2027-photo-card__kicker">{item.kicker}</p>
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
       <Mfc2027DeparturesSection />
 
-      <section
-        id="whats-included"
-        className="mcv-section mcv-section--parchment mfc2027-anchor mfc2027-inclusions"
-      >
-        <div className="mcv-container">
-          <h2 className="mcv-section-title mcv-section-title--large">What&apos;s included</h2>
-          <p className="mfc2027-section-intro">
-            Know what&apos;s covered, so you can focus on the experience.
-          </p>
+      <section id="whats-included" className="mfc2027-section mfc2027-anchor">
+        <div className="mfc2027-container">
+          <div className="mfc2027-section-head">
+            <h2 className="mfc2027-section-title">What&apos;s included</h2>
+            <p className="mfc2027-section-lede">
+              Know what&apos;s covered, so you can focus on the experience.
+            </p>
+          </div>
           <div className="mfc2027-inclusions-grid">
-            <div className="mfc2027-inclusions-col">
+            <div className="mfc2027-inclusions-col mfc2027-inclusions-col--included">
               <h3>Included</h3>
               <ul>
                 {INCLUDED_ITEMS.map((item) => (
-                  <li key={item}>
-                    <InclusionIcon kind="check" />
-                    <span>{item}</span>
+                  <li key={item.title}>
+                    <span className="mfc2027-inclusion-mark" aria-hidden="true">
+                      •
+                    </span>
+                    <span>
+                      <strong>{item.title}</strong>
+                      {item.body}
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="mfc2027-inclusions-col">
+            <div className="mfc2027-inclusions-col mfc2027-inclusions-col--excluded">
               <h3>Not included</h3>
               <ul>
                 {NOT_INCLUDED_ITEMS.map((item) => (
                   <li key={item}>
-                    <InclusionIcon kind="minus" />
+                    <span className="mfc2027-inclusion-mark" aria-hidden="true">
+                      –
+                    </span>
                     <span>{item}</span>
                   </li>
                 ))}
@@ -465,7 +440,7 @@ function Mfc2027PageInner({
         </div>
       </section>
 
-      <section id="people" className="mfc2027-anchor mfc2027-trust">
+      <section id="people" className="mfc2027-anchor">
         <ManuVolunteerStories
           className="mfc2027-stories"
           layout="editorial"
@@ -475,7 +450,7 @@ function Mfc2027PageInner({
         />
         {showPartners ? (
           <div className="mfc2027-partners-wrap">
-            <div className="mcv-container">
+            <div className="mfc2027-container">
               <PartnersBand
                 className="mcv-partners-band mfc2027-partners-band"
                 eyebrow={partnersBand.eyebrow}
@@ -489,98 +464,17 @@ function Mfc2027PageInner({
         ) : null}
       </section>
 
-      <section id="faqs" className="mcv-section mcv-section--warm mfc2027-anchor mfc2027-faqs-section">
-        <div className="mcv-container">
-          <h2 className="mcv-section-title mcv-section-title--large">Good to know.</h2>
-          <p className="mfc2027-section-intro">
-            A few things to know before joining the crew.
-          </p>
-          <div className="mfc2027-faqs">
-            <details>
-              <summary>
-                <span className="mfc2027-faqs__question">
-                  Can I join if I&apos;m travelling solo or with friends?
-                </span>
-                <span className="mfc2027-faqs__icon" aria-hidden="true" />
-              </summary>
-              <p>
-                Yes. The programme welcomes solo travellers, couples and small groups. Everyone joins
-                the same international crew structure at the station.
-              </p>
-            </details>
-            <details>
-              <summary>
-                <span className="mfc2027-faqs__question">
-                  Do I need previous conservation experience?
-                </span>
-                <span className="mfc2027-faqs__icon" aria-hidden="true" />
-              </summary>
-              <p>
-                No previous field experience is required. Training and orientation are built into the
-                programme before project work begins.
-              </p>
-            </details>
-            <details>
-              <summary>
-                <span className="mfc2027-faqs__question">How physically demanding is it?</span>
-                <span className="mfc2027-faqs__icon" aria-hidden="true" />
-              </summary>
-              <p>
-                Expect practical field days in warm, humid rainforest conditions and long active days
-                during transport transitions.
-              </p>
-            </details>
-            <details>
-              <summary>
-                <span className="mfc2027-faqs__question">What is accommodation like?</span>
-                <span className="mfc2027-faqs__icon" aria-hidden="true" />
-              </summary>
-              <p>
-                You&apos;ll stay at the Manu Learning Centre in shared accommodation suited to
-                multi-week conservation placements.
-              </p>
-            </details>
-            <details>
-              <summary>
-                <span className="mfc2027-faqs__question">How do arrivals and departures work?</span>
-                <span className="mfc2027-faqs__icon" aria-hidden="true" />
-              </summary>
-              <p>
-                Departures run on fixed Monday start dates. Detailed logistics and final planning
-                information are shared after enquiry.
-              </p>
-            </details>
-            <details>
-              <summary>
-                <span className="mfc2027-faqs__question">What does the price include?</span>
-                <span className="mfc2027-faqs__icon" aria-hidden="true" />
-              </summary>
-              <p>
-                Public price is {MFC2027_PRICE_FROM_DISPLAY} per person. A full inclusion/exclusion
-                breakdown is provided with the programme pack.
-              </p>
-            </details>
-            <details>
-              <summary>
-                <span className="mfc2027-faqs__question">
-                  Is support available during the programme?
-                </span>
-                <span className="mfc2027-faqs__icon" aria-hidden="true" />
-              </summary>
-              <p>
-                Yes. Participants are supported by the station and conservation team throughout the
-                four-week placement.
-              </p>
-            </details>
+      <section id="faqs" className="mfc2027-section mfc2027-anchor">
+        <div className="mfc2027-container">
+          <div className="mfc2027-section-head">
+            <h2 className="mfc2027-section-title">Good to know.</h2>
+            <p className="mfc2027-section-lede">A few things to know before joining the crew.</p>
           </div>
+          <EcotoneFaqList items={MFC2027_FAQS} />
         </div>
       </section>
 
-      <section
-        id="closing-cta"
-        className="mfc2027-anchor mfc2027-closing-section"
-        aria-labelledby="mfc2027-closing-title"
-      >
+      <section id="closing-cta" className="mfc2027-closing-section mfc2027-anchor" aria-labelledby="mfc2027-closing-title">
         <div className="mfc2027-closing">
           <div className="mfc2027-closing__media mfc2027-media-frame">
             <WonderJourneyCardImage
@@ -590,7 +484,7 @@ function Mfc2027PageInner({
             />
           </div>
           <div className="mfc2027-closing__copy">
-            <p className="mfc2027-closing__eyebrow">Manu Field Crew 2027</p>
+            <p className="mfc2027-eyebrow mfc2027-eyebrow--on-dark">Manu Field Crew 2027</p>
             <h2 id="mfc2027-closing-title" className="mfc2027-closing__title">
               <span className="mfc2027-closing__title-line">Make 2027 the year</span>
               <span className="mfc2027-closing__title-line mfc2027-closing__title-line--accent">
@@ -600,17 +494,13 @@ function Mfc2027PageInner({
             <p className="mfc2027-closing__lead">
               Four weeks. Real conservation. An adventure worth sharing.
             </p>
-            <p className="mfc2027-closing__price">
-              <span className="mfc2027-closing__price-value">{MFC2027_PRICE_FROM_DISPLAY}</span>
-              <span> per person</span>
-            </p>
+            <p className="mfc2027-closing__price">{MFC2027_PRICE_FROM_DISPLAY} per person</p>
             <Mfc2027CtaLink
-              className="mfc2027-closing__cta"
               variant="prominent"
               ctaLocation="final"
               ariaLabel="Get the full programme"
             >
-              Get the full programme →
+              {MFC2027_CTA_GET_FULL_PROGRAMME}
             </Mfc2027CtaLink>
           </div>
         </div>

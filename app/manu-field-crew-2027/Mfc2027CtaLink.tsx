@@ -31,10 +31,13 @@ export function Mfc2027CtaLink({
   const label =
     typeof children === 'string' ? children : ariaLabel ?? MFC2027_CTA_GET_FULL_PROGRAMME
 
+  const variantClass =
+    variant === 'nav' ? 'mfc2027-btn mfc2027-btn--compact' : 'mfc2027-btn'
+
   return (
     <button
       type="button"
-      className={`mcv-cta mcv-cta--${variant} mfc2027-cta-link ${className}`.trim()}
+      className={`${variantClass} mfc2027-cta-link ${className}`.trim()}
       aria-label={ariaLabel}
       onClick={() => {
         if (!isMfc2027CtaLocation(ctaLocation)) return

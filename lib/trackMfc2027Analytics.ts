@@ -221,3 +221,12 @@ export function openMfc2027Calendly(url: string): void {
   trackMfc2027BookCallClick({ cta_location: 'result_connect' })
   window.open(url, '_blank', 'noopener,noreferrer')
 }
+
+/** WhatsApp outbound click — not a Lead conversion. */
+export function openMfc2027WhatsApp(url: string): void {
+  trackMfc2027Event('whatsapp_click', {
+    cta_location: 'result_connect',
+    campaign_name: MFC2027_CAMPAIGN_NAME,
+  })
+  window.open(url, '_blank', 'noopener,noreferrer')
+}

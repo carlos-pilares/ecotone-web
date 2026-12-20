@@ -1,0 +1,52 @@
+.ec-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 3px;
+  border: 0;
+  border-radius: 100px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ec-btn--primary {
+  color: #fff;
+}
+
+.ec-btn--primary .ec-btn__surface,
+.ec-btn--primary {
+  background: #0066cc;
+}
+
+.ec-btn--primary {
+  padding: 0 24px;
+  font: 500 14px/normal var(--f);
+}
+
+.ec-btn--primary:hover:not(:disabled),
+.ec-btn--primary:focus-visible:not(:disabled) {
+  background: #0055a5;
+}
+
+.ec-btn:focus-visible {
+  outline: 2px solid #0066cc;
+  outline-offset: 3px;
+}
+
+.ec-btn:disabled {
+  background: #ede7da;
+  color: #4a3e30;
+  cursor: not-allowed;
+}
+
+.ec-btn--block {
+  width: 100%;
+}
+
+.ec-btn--compact {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 12px;
+}

@@ -1,0 +1,83 @@
+.ec-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border: 0;
+  border-radius: 100px;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+}
+
+.ec-icon-btn__control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 100px;
+  overflow: hidden;
+  background: #786a55;
+  color: #fff;
+}
+
+.ec-icon-btn--dark .ec-icon-btn__control {
+  background: #ece5d5;
+  color: #1a1209;
+}
+
+.ec-icon-btn--accent .ec-icon-btn__control {
+  background: #563b12;
+  color: #fff;
+}
+
+.ec-icon-btn:hover:not(:disabled) .ec-icon-btn__control,
+.ec-icon-btn:focus-visible:not(:disabled) .ec-icon-btn__control {
+  background: #5c5042;
+}
+
+.ec-icon-btn--dark:hover:not(:disabled) .ec-icon-btn__control,
+.ec-icon-btn--dark:focus-visible:not(:disabled) .ec-icon-btn__control {
+  background: #d8cfbf;
+}
+
+.ec-icon-btn--accent:hover:not(:disabled) .ec-icon-btn__control,
+.ec-icon-btn--accent:focus-visible:not(:disabled) .ec-icon-btn__control {
+  background: #4a3210;
+}
+
+.ec-icon-btn:active:not(:disabled) .ec-icon-btn__control {
+  background: #4a3e30;
+}
+
+.ec-icon-btn--dark:active:not(:disabled) .ec-icon-btn__control {
+  background: #cfc4b0;
+}
+
+.ec-icon-btn--accent:active:not(:disabled) .ec-icon-btn__control {
+  background: #3d2a0d;
+}
+
+.ec-icon-btn:focus-visible {
+  outline: 2px solid #06c;
+  outline-offset: 2px;
+}
+
+.ec-icon-btn:disabled {
+  cursor: not-allowed;
+}
+
+.ec-icon-btn:disabled .ec-icon-btn__control {
+  opacity: 0.45;
+}
+
+.ec-icon-btn__icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
