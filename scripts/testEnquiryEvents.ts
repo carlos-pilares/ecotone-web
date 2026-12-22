@@ -16,8 +16,6 @@ import {
   dispatchPendingEnquiryEvents,
   enquiryCreatedEventToRow,
   evaluateCrmProcessingReadiness,
-  isAcceptedAwaitingProcessed,
-  parseProcessedTimeoutMs,
   recoverMissingEnquiryCreatedEvents,
   recoverMissingEnquiryCreatedEventsSafely,
   refreshCrmMirrorStatus,
@@ -549,149 +547,29 @@ async function run() {
   assert.equal(calls[1]?.headers['x-make-apikey'], 'test-gateway-key')
   assert.equal(calls[1]?.headers[EVENT_IDEMPOTENCY_HEADER], 'enquiry.created:TEST-261222-DSP1')
   assert.equal(JSON.parse(calls[1]?.body ?? '{}').id, 'enquiry.created:TEST-261222-DSP1')
-  const processedAck = await acknowledgeEnquiryEvent({
-    eventId: 'enquiry.created:TEST-261222-DSP1',
-    destination: 'make_gateway',
-    status: 'processed',
+  const laterRetry = await dispatchPendingEnquiryEvents({
     env: dispatchEnv,
     sheets: dispatchSheets,
-    nowIso: TS,
+    nowIso: '2026-12-22T10:00:00.000Z',
+    fetchImpl,
   })
-  assert.equal(processedAck.status, 'updated')
-  if (processedAck.status === 'updated') assert.equal(processedAck.dispatchStatus, 'processed')
-  console.log('ok - HTTP 200 is stored as accepted, retries keep the stable event ID, processed needs ack')
-
-  assert.equal(parseProcessedTimeoutMs(undefined), 15 * 60 * 1000)
-  assert.equal(parseProcessedTimeoutMs('1000'), 1000)
-  assert.equal(
-    isAcceptedAwaitingProcessed({
-      dispatchStatus: 'accepted',
-      updatedAt: TS,
-      nowIso: TS,
-      timeoutMs: 1000,
-    }),
-    false,
-  )
-  assert.equal(
-    isAcceptedAwaitingProcessed({
-      dispatchStatus: 'accepted',
-      updatedAt: TS,
-      nowIso: '2026-12-22T09:00:02.000Z',
-      timeoutMs: 1000,
-    }),
-    true,
-  )
-  console.log('ok - accepted rows become retryable only after the processed timeout')
-
-  const staleEnv: EnquiryEventEnv = {
-    ...dispatchEnv,
-    ENQUIRY_EVENT_PROCESSED_TIMEOUT_MS: '1000',
-  }
-  const staleSheets = new FakeSheets()
-  const staleLead = seedLead(
-    staleSheets,
-    'TEST-261222-STL1',
-    'stale@example.com',
-    planPayload('stale@example.com'),
-  )
-  staleSheets.tabs.Raw_Enquiries!.push([staleLead.leadId])
-  await registerEnquiryCreatedEvent({
-    payload: planPayload('stale@example.com'),
-    lead: staleLead,
-    env: staleEnv,
-    sheets: staleSheets,
-    nowIso: TS,
+  assert.equal(laterRetry.status, 'dispatched')
+  if (laterRetry.status === 'dispatched') assert.equal(laterRetry.attempted, 0)
+  assert.equal(calls.length, 2)
+  assert.equal((dispatchSheets.tabs.Enquiry_Events ?? [])[1]?.[14], 'accepted')
+  const skippedAccepted = await dispatchEnquiryCreatedEvent({
+    eventId: 'enquiry.created:TEST-261222-DSP1',
+    env: dispatchEnv,
+    sheets: dispatchSheets,
+    nowIso: '2026-12-22T10:00:00.000Z',
+    fetchImpl,
   })
-  const created = {
-    contacts: new Set<string>(),
-    opportunities: new Set<string>(),
-    communications: new Set<string>(),
-  }
-  const staleCalls: Array<{ id: string; idempotencyKey: string | undefined }> = []
-  const staleFetch: EnquiryEventFetch = async (_url, init) => {
-    const body = JSON.parse(init.body) as { id: string }
-    staleCalls.push({ id: body.id, idempotencyKey: init.headers[EVENT_IDEMPOTENCY_HEADER] })
-    created.contacts.add(body.id)
-    created.opportunities.add(body.id)
-    created.communications.add(body.id)
-    return { status: 200, text: async () => '' }
-  }
-  const firstAccept = await dispatchEnquiryCreatedEvent({
-    eventId: 'enquiry.created:TEST-261222-STL1',
-    env: staleEnv,
-    sheets: staleSheets,
-    nowIso: TS,
-    fetchImpl: staleFetch,
-  })
-  assert.equal(firstAccept.status, 'accepted')
-  const acceptedUpdatedAt = (staleSheets.tabs.Enquiry_Events ?? [])[1]?.[18]
-  const crmRefresh = await refreshCrmMirrorStatus({
-    enquiryId: staleLead.leadId,
-    env: staleEnv,
-    sheets: staleSheets,
-    nowIso: '2026-12-22T09:00:00.500Z',
-  })
-  assert.equal(crmRefresh, 'ready')
-  assert.equal((staleSheets.tabs.Enquiry_Events ?? [])[1]?.[18], acceptedUpdatedAt)
-  const withinTimeout = await dispatchPendingEnquiryEvents({
-    env: staleEnv,
-    sheets: staleSheets,
-    nowIso: '2026-12-22T09:00:00.500Z',
-    fetchImpl: staleFetch,
-  })
-  assert.equal(withinTimeout.status, 'dispatched')
-  if (withinTimeout.status === 'dispatched') assert.equal(withinTimeout.attempted, 0)
-  const waiting = await dispatchEnquiryCreatedEvent({
-    eventId: 'enquiry.created:TEST-261222-STL1',
-    env: staleEnv,
-    sheets: staleSheets,
-    nowIso: '2026-12-22T09:00:00.500Z',
-    fetchImpl: staleFetch,
-  })
-  assert.deepEqual(waiting, {
+  assert.deepEqual(skippedAccepted, {
     status: 'skipped',
-    eventId: 'enquiry.created:TEST-261222-STL1',
-    reason: 'awaiting_processed',
+    eventId: 'enquiry.created:TEST-261222-DSP1',
+    reason: 'already_accepted',
   })
-  assert.equal(staleCalls.length, 1)
-  const staleRetry = await dispatchPendingEnquiryEvents({
-    env: staleEnv,
-    sheets: staleSheets,
-    nowIso: '2026-12-22T09:00:02.000Z',
-    fetchImpl: staleFetch,
-  })
-  assert.equal(staleRetry.status, 'dispatched')
-  if (staleRetry.status === 'dispatched') assert.equal(staleRetry.accepted, 1)
-  const staleRow = (staleSheets.tabs.Enquiry_Events ?? [])[1] ?? []
-  assert.equal(staleRow[14], 'accepted')
-  assert.equal(JSON.parse(staleRow[15] ?? '{}').make_gateway.status, 'accepted')
-  assert.equal(staleCalls.length, 2)
-  assert.equal(staleCalls[0]?.id, 'enquiry.created:TEST-261222-STL1')
-  assert.equal(staleCalls[1]?.id, 'enquiry.created:TEST-261222-STL1')
-  assert.equal(staleCalls[1]?.idempotencyKey, 'enquiry.created:TEST-261222-STL1')
-  assert.equal(created.contacts.size, 1)
-  assert.equal(created.opportunities.size, 1)
-  assert.equal(created.communications.size, 1)
-  const staleProcessed = await acknowledgeEnquiryEvent({
-    eventId: 'enquiry.created:TEST-261222-STL1',
-    destination: 'make_gateway',
-    status: 'processed',
-    env: staleEnv,
-    sheets: staleSheets,
-    nowIso: '2026-12-22T09:00:02.000Z',
-  })
-  assert.equal(staleProcessed.status, 'updated')
-  if (staleProcessed.status === 'updated') assert.equal(staleProcessed.dispatchStatus, 'processed')
-  const afterProcessed = await dispatchPendingEnquiryEvents({
-    env: staleEnv,
-    sheets: staleSheets,
-    nowIso: '2026-12-22T09:30:00.000Z',
-    fetchImpl: staleFetch,
-  })
-  assert.equal(afterProcessed.status, 'dispatched')
-  if (afterProcessed.status === 'dispatched') assert.equal(afterProcessed.attempted, 0)
-  assert.equal(staleCalls.length, 2)
-  console.log('ok - stale accepted events retry with the same ID and stay processed-terminal')
+  console.log('ok - HTTP 200/202 is accepted delivery and is not retried without processed confirmation')
 
   const liveSheets = new FakeSheets()
   const liveLead = normalizeEnquiryToLead(planPayload('person@company.com'), {

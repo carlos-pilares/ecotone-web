@@ -22,7 +22,6 @@ export const DEFAULT_EVENT_TIMEOUT_MS = 8_000
 export const DEFAULT_DISPATCH_TIMEOUT_MS = 8_000
 export const DEFAULT_RECOVERY_LIMIT = 25
 export const DEFAULT_DISPATCH_RETRY_LIMIT = 25
-export const DEFAULT_PROCESSED_TIMEOUT_MS = 15 * 60 * 1000
 export const MAKE_GATEWAY_DESTINATION = 'make_gateway'
 export const MAKE_GATEWAY_API_KEY_HEADER = 'x-make-apikey'
 export const EVENT_IDEMPOTENCY_HEADER = 'Idempotency-Key'
@@ -109,7 +108,6 @@ export type EnquiryEventConfig =
       destinationsEnabled: boolean
       destinations: EnquiryEventDestination[]
       allowLiveLeads: boolean
-      processedTimeoutMs: number
       goLiveAt: string | null
       crmSpreadsheetId: string | null
       crmSheetTab: string
@@ -188,7 +186,6 @@ export function resolveEnquiryEventConfig(env: EnquiryEventEnv = process.env): E
     destinations,
     // Phase B local default: dispatch synthetic events only.
     allowLiveLeads: env.ENQUIRY_EVENT_ALLOW_LIVE_LEADS?.trim() === 'true',
-    processedTimeoutMs: parseProcessedTimeoutMs(env.ENQUIRY_EVENT_PROCESSED_TIMEOUT_MS),
     goLiveAt: parseGoLiveAt(env.ENQUIRY_EVENTS_GO_LIVE_AT),
     crmSpreadsheetId: env.CRM_SPREADSHEET_ID?.trim() || null,
     crmSheetTab: env.CRM_SHEET_TAB?.trim() || 'Raw_Enquiries',
@@ -227,28 +224,13 @@ export function resolveEnquiryEventDestinations(env: EnquiryEventEnv): EnquiryEv
 }
 
 export function isAcceptedDestinationHttpStatus(status: number): boolean {
-  // HTTP 200/202 mean the webhook accepted the event. They are not processed.
+  // HTTP 200/202 mean delivery was accepted. No processed confirmation is required.
   return status === 200 || status === 202
 }
 
-export function parseProcessedTimeoutMs(raw: string | undefined): number {
-  const value = Number(raw?.trim())
-  return Number.isFinite(value) && value >= 0 ? value : DEFAULT_PROCESSED_TIMEOUT_MS
-}
-
-export function isAcceptedAwaitingProcessed(input: {
-  dispatchStatus: string
-  destinationStatus?: string
-  updatedAt: string
-  nowIso: string
-  timeoutMs: number
-}): boolean {
-  const status = (input.destinationStatus || input.dispatchStatus).trim()
-  if (status !== 'accepted') return false
-  const updatedMs = Date.parse(input.updatedAt)
-  const nowMs = Date.parse(input.nowIso)
-  if (!Number.isFinite(updatedMs) || !Number.isFinite(nowMs)) return true
-  return nowMs - updatedMs >= input.timeoutMs
+export function isDeliveredDispatchStatus(status: string | undefined): boolean {
+  const value = (status ?? '').trim()
+  return value === 'accepted' || value === 'processed'
 }
 
 export function parseGoLiveAt(raw: string | undefined): string | null {
@@ -772,23 +754,8 @@ function cellIsTrue(value: string | undefined): boolean {
   return normalized === 'true' || normalized === '1'
 }
 
-function destinationNeedsDispatch(
-  status: string | undefined,
-  updatedAt: string,
-  nowIso: string,
-  timeoutMs: number,
-): boolean {
-  if (status === 'processed') return false
-  if (status === 'accepted') {
-    return isAcceptedAwaitingProcessed({
-      dispatchStatus: 'accepted',
-      destinationStatus: status,
-      updatedAt,
-      nowIso,
-      timeoutMs,
-    })
-  }
-  return true
+function destinationNeedsDispatch(status: string | undefined): boolean {
+  return !isDeliveredDispatchStatus(status)
 }
 
 function defaultFetch(url: string, init: {
@@ -846,8 +813,8 @@ async function writeDispatchResult(
   while (current.length < ENQUIRY_EVENT_COLUMN_COUNT) current.push('')
   const results = parseDestinationResults(current[15] ?? '{}')
   const previous = results[destination]?.status
-  if (previous === 'processed') {
-    return (current[14] as EnquiryEventDispatchStatus) || 'processed'
+  if (isDeliveredDispatchStatus(previous)) {
+    return (current[14] as EnquiryEventDispatchStatus) || (previous as EnquiryEventDispatchStatus)
   }
   results[destination] = {
     status: result.status,
@@ -947,8 +914,12 @@ export async function dispatchEnquiryCreatedEvent(
   rowIndex = findEventRowIndex(rows, eventId)
   if (rowIndex < 1) return { status: 'failed', eventId, reason: 'event_not_found' }
   row = rows[rowIndex] ?? []
-  if ((row[14] ?? '').trim() === 'processed') {
-    return { status: 'skipped', eventId, reason: 'already_processed' }
+  if (isDeliveredDispatchStatus(row[14])) {
+    return {
+      status: 'skipped',
+      eventId,
+      reason: (row[14] ?? '').trim() === 'processed' ? 'already_processed' : 'already_accepted',
+    }
   }
 
   const leadRows = await sheets.getValues(
@@ -962,22 +933,10 @@ export async function dispatchEnquiryCreatedEvent(
   const results = parseDestinationResults(row[15] ?? '{}')
   const nowIso = input.nowIso ?? new Date().toISOString()
   const pendingDestinations = config.destinations.filter((destination) =>
-    destinationNeedsDispatch(
-      results[destination.name]?.status,
-      (row[18] ?? '').trim(),
-      nowIso,
-      config.processedTimeoutMs,
-    ),
+    destinationNeedsDispatch(results[destination.name]?.status),
   )
   if (pendingDestinations.length === 0) {
-    const waitingForProcessed = config.destinations.some(
-      (destination) => results[destination.name]?.status === 'accepted',
-    )
-    return {
-      status: 'skipped',
-      eventId,
-      reason: waitingForProcessed ? 'awaiting_processed' : 'already_processed',
-    }
+    return { status: 'skipped', eventId, reason: 'already_accepted' }
   }
 
   const fetchImpl = input.fetchImpl ?? defaultFetch
@@ -1057,18 +1016,7 @@ export async function dispatchPendingEnquiryEvents(
     const eventId = (row[0] ?? '').trim()
     if (!eventId || (row[13] ?? '').trim() === 'duplicate') continue
     const dispatchStatus = (row[14] ?? '').trim()
-    if (dispatchStatus === 'disabled' || dispatchStatus === 'processed') continue
-    if (
-      dispatchStatus === 'accepted' &&
-      !isAcceptedAwaitingProcessed({
-        dispatchStatus,
-        updatedAt: (row[18] ?? '').trim(),
-        nowIso: input.nowIso ?? new Date().toISOString(),
-        timeoutMs: config.processedTimeoutMs,
-      })
-    ) {
-      continue
-    }
+    if (dispatchStatus === 'disabled' || isDeliveredDispatchStatus(dispatchStatus)) continue
     attempted += 1
     const outcome = await dispatchEnquiryCreatedEvent({
       eventId,
@@ -1150,10 +1098,14 @@ export async function acknowledgeEnquiryEvent(
   while (current.length < ENQUIRY_EVENT_COLUMN_COUNT) current.push('')
   const results = parseDestinationResults(current[15] ?? '{}')
   const previous = results[destination]?.status
-  // processed is terminal; accepted must not overwrite processed.
+  // HTTP acceptance is delivered. Optional processed may upgrade accepted; failed acks do not reopen delivery.
   if (previous === 'processed' && input.status !== 'processed') {
     console.info(`${LOG} ack ignored eventId=${eventId} destination=${destination} kept=processed`)
     return { status: 'updated', eventId, dispatchStatus: (current[14] as EnquiryEventDispatchStatus) || 'processed' }
+  }
+  if (previous === 'accepted' && input.status !== 'processed') {
+    console.info(`${LOG} ack ignored eventId=${eventId} destination=${destination} kept=accepted`)
+    return { status: 'updated', eventId, dispatchStatus: (current[14] as EnquiryEventDispatchStatus) || 'accepted' }
   }
   results[destination] = { status: input.status }
   const dispatchStatus = rollupDispatchStatus(results, true)
@@ -1249,7 +1201,6 @@ export async function refreshCrmMirrorStatus(
   const current = [...(rows[rowIndex] ?? [])]
   while (current.length < ENQUIRY_EVENT_COLUMN_COUNT) current.push('')
   if ((current[19] ?? '').trim() === status) return status
-  // Keep UPDATED AT as the last dispatch/ack time so accepted-without-processed timeout is not reset.
   current[19] = status
   const sheetRow = rowIndex + 1
   await sheets.updateValues(

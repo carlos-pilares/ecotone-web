@@ -17,7 +17,6 @@ import { CRM_RAW_ENQUIRIES_HEADERS } from '../lib/crmRawEnquiries'
 import {
   ENQUIRY_EVENT_HEADERS,
   EVENT_IDEMPOTENCY_HEADER,
-  acknowledgeEnquiryEvent,
   dispatchEnquiryCreatedEvent,
   dispatchPendingEnquiryEvents,
   registerEnquiryCreatedEvent,
@@ -32,10 +31,7 @@ const TITLE = 'Ecotone Enquiry Events Phase A Isolated Test'
 const ID_FILE = join(tmpdir(), 'ecotone-enquiry-events-phase-a-spreadsheet-id.txt')
 const GO_LIVE = '2026-12-22T08:00:00.000Z'
 const CURRENT = '2026-12-22T10:40:00.000Z'
-const WITHIN_TIMEOUT = '2026-12-22T10:40:30.000Z'
-const AFTER_TIMEOUT = '2026-12-22T10:42:00.000Z'
-const AFTER_PROCESSED = '2026-12-22T11:00:00.000Z'
-const PROCESSED_TIMEOUT_MS = '60000'
+const LATER = '2026-12-22T11:00:00.000Z'
 const WORKSPACE_ENV = '/Users/pilares/Documents/Carlos/ECOTONE/DIGITAL PRODUCT/WEBSITES/ecotone-web/.env.local'
 
 type Check = { name: string; ok: boolean; detail: string }
@@ -223,7 +219,6 @@ function isolatedEnv(spreadsheetId: string, gatewayUrl: string, apiKey: string):
     ENQUIRY_EVENT_DESTINATIONS: 'make_gateway',
     ENQUIRY_EVENT_DEST_MAKE_GATEWAY_URL: gatewayUrl,
     ENQUIRY_EVENT_DEST_MAKE_GATEWAY_API_KEY: apiKey,
-    ENQUIRY_EVENT_PROCESSED_TIMEOUT_MS: PROCESSED_TIMEOUT_MS,
   }
 }
 
@@ -304,7 +299,7 @@ async function main() {
   let eventRows = await readEvents(spreadsheetId)
   const failedRow = eventRows.find((row) => row[0] === 'enquiry.created:TEST-261222-PHB1')
   checks.push({
-    name: 'unauthenticated gateway response stays retryable and is not processed',
+    name: 'unauthenticated gateway response stays retryable after a delivery failure',
     ok: failed.status === 'failed' && failedRow?.[14] === 'failed',
     detail: JSON.stringify({ failed, dispatchStatus: failedRow?.[14] ?? null }),
   })
@@ -327,7 +322,7 @@ async function main() {
   const acceptedRow = eventRows.find((row) => row[0] === 'enquiry.created:TEST-261222-PHB1')
   const destinationResults = JSON.parse(acceptedRow?.[15] || '{}') as Record<string, { status?: string; httpStatus?: number }>
   checks.push({
-    name: 'retry uses the stable event ID and records HTTP acceptance, not processed',
+    name: 'retry uses the stable event ID and records HTTP 200/202 as accepted delivery',
     ok:
       retried.status === 'dispatched' &&
       acceptedRow?.[0] === 'enquiry.created:TEST-261222-PHB1' &&
@@ -344,78 +339,30 @@ async function main() {
     }),
   })
 
-  const withinTimeout = await dispatchPendingEnquiryEvents({
+  const laterDispatch = await dispatchPendingEnquiryEvents({
     env,
     sheets,
-    nowIso: WITHIN_TIMEOUT,
-    timeoutMs: 15_000,
-    fetchImpl,
-  })
-  checks.push({
-    name: 'accepted without processed is not retried before the timeout',
-    ok: withinTimeout.status === 'dispatched' && withinTimeout.attempted === 0 && posts.length === 1,
-    detail: JSON.stringify({ withinTimeout, posts: posts.length }),
-  })
-
-  const staleRetry = await dispatchPendingEnquiryEvents({
-    env,
-    sheets,
-    nowIso: AFTER_TIMEOUT,
+    nowIso: LATER,
     timeoutMs: 15_000,
     fetchImpl,
   })
   eventRows = await readEvents(spreadsheetId)
-  const staleRow = eventRows.find((row) => row[0] === 'enquiry.created:TEST-261222-PHB1')
-  const staleResults = JSON.parse(staleRow?.[15] || '{}') as Record<string, { status?: string; httpStatus?: number }>
+  const laterRow = eventRows.find((row) => row[0] === 'enquiry.created:TEST-261222-PHB1')
   checks.push({
-    name: 'stale accepted recovery retries the same event ID and stays accepted until processed',
+    name: 'accepted delivery is not retried when processed confirmation is absent',
     ok:
-      staleRetry.status === 'dispatched' &&
-      staleRetry.accepted === 1 &&
-      staleRow?.[14] === 'accepted' &&
-      staleResults.make_gateway?.status === 'accepted' &&
-      posts.length === 2 &&
-      posts[1]?.id === 'enquiry.created:TEST-261222-PHB1' &&
-      posts[1]?.idempotencyKey === 'enquiry.created:TEST-261222-PHB1' &&
+      laterDispatch.status === 'dispatched' &&
+      laterDispatch.attempted === 0 &&
+      laterRow?.[14] === 'accepted' &&
+      posts.length === 1 &&
       store.contacts.size === 1 &&
       store.opportunities.size === 1 &&
       store.communications.size === 1,
     detail: JSON.stringify({
-      staleRetry,
-      dispatchStatus: staleRow?.[14] ?? null,
-      destination: staleResults.make_gateway ?? null,
-      posts,
-      contacts: store.contacts.size,
-      opportunities: store.opportunities.size,
-      communications: store.communications.size,
+      laterDispatch,
+      dispatchStatus: laterRow?.[14] ?? null,
+      posts: posts.length,
     }),
-  })
-
-  const processed = await acknowledgeEnquiryEvent({
-    eventId: 'enquiry.created:TEST-261222-PHB1',
-    destination: 'make_gateway',
-    status: 'processed',
-    env,
-    sheets,
-    nowIso: AFTER_TIMEOUT,
-  })
-  checks.push({
-    name: 'processed is recorded only after an explicit acknowledgement',
-    ok: processed.status === 'updated' && processed.dispatchStatus === 'processed',
-    detail: JSON.stringify(processed),
-  })
-
-  const afterProcessed = await dispatchPendingEnquiryEvents({
-    env,
-    sheets,
-    nowIso: AFTER_PROCESSED,
-    timeoutMs: 15_000,
-    fetchImpl,
-  })
-  checks.push({
-    name: 'processed events are not retried after a later timeout window',
-    ok: afterProcessed.status === 'dispatched' && afterProcessed.attempted === 0 && posts.length === 2,
-    detail: JSON.stringify({ afterProcessed, posts: posts.length }),
   })
 
   const failedChecks = checks.filter((check) => !check.ok)

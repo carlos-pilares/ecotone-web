@@ -88,7 +88,7 @@ Make gateway (`make_gateway`):
 | URL | `ENQUIRY_EVENT_DEST_MAKE_GATEWAY_URL` |
 | Auth header | `x-make-apikey: ENQUIRY_EVENT_DEST_MAKE_GATEWAY_API_KEY` |
 | Body | Phase A/B `enquiry.created` JSON |
-| HTTP 200 or 202 | `accepted`, not `processed` |
+| HTTP 200 or 202 | `accepted` delivery. Terminal for that destination. |
 | Any other status, timeout or network error | `failed`, retryable |
 | `Idempotency-Key` | Same value as the event `id` |
 
@@ -105,18 +105,16 @@ Dispatch runs only when:
 Phase B local implementation keeps live-lead dispatch off. Production
 destination variables stay unset.
 
-Retryable rows are `pending`, `failed`, and `accepted` rows whose `UPDATED AT`
-is older than `ENQUIRY_EVENT_PROCESSED_TIMEOUT_MS` (default 15 minutes). The
-next successful enquiry, CRM mirror completion, or authenticated recover call
-retries them with the same event ID and `Idempotency-Key`. A fresh `accepted`
-row waits for a later `processed` acknowledgement. `processed` is terminal.
+Retryable rows are `pending` or `failed`. The next successful enquiry, CRM
+mirror completion, or authenticated recover call retries them with the same
+event ID and `Idempotency-Key`. HTTP 200 or 202 stores `accepted` and closes
+delivery. The website does not wait for a `processed` acknowledgement and does
+not retry because that acknowledgement is missing.
 
-Destinations must treat the event `id` as the idempotency key. A retry after
-HTTP acceptance must reuse the existing contact, opportunity and communication
-for that event. It must not create a second copy of any of them.
+Destinations must treat the event `id` as the idempotency key. A delivery retry
+must reuse the existing contact, opportunity and communication for that event.
 
-CRM mirror status refresh writes only `CRM MIRROR STATUS`. It leaves
-`UPDATED AT` unchanged so an accepted-without-processed timeout can expire.
+CRM mirror status refresh writes only `CRM MIRROR STATUS`.
 
 ## Outbox contract
 
@@ -143,9 +141,9 @@ Tab on the website spreadsheet (`GOOGLE_SPREADSHEET_ID`): `Enquiry_Events`.
 |---|---|
 | `disabled` | Destinations are off. |
 | `pending` | Ready to deliver, or waiting for CRM mirror readiness. |
-| `accepted` | Destination webhook accepted the event. |
-| `processed` | Downstream processing confirmed. |
-| `failed` | Delivery or processing failed; retryable. |
+| `accepted` | Destination returned HTTP 200 or 202. Delivery is complete. |
+| `processed` | Optional later acknowledgement. Delivery does not require it. |
+| `failed` | Delivery failed; retryable. |
 
 ## Acknowledgement contract
 
@@ -172,8 +170,9 @@ Tab on the website spreadsheet (`GOOGLE_SPREADSHEET_ID`): `Enquiry_Events`.
 }
 ```
 
-`accepted` means the destination received the event. `processed` means
-downstream work finished. `processed` is terminal for that destination.
+Acknowledgement is optional. HTTP 200 or 202 already records accepted delivery.
+A later `processed` ack may be stored, and a missing `processed` ack does not
+reopen dispatch.
 
 ### Responses
 
@@ -191,8 +190,8 @@ downstream work finished. `processed` is terminal for that destination.
 `GET` or `POST /api/enquiry-events/recover`
 
 Uses the same authentication as acknowledgement. Recovery registers missing
-post-go-live events, then retries pending, failed, and stale accepted
-dispatches with the same event ID.
+post-go-live events, then retries pending or failed dispatches with the same
+event ID.
 
 ## Environment variables
 
@@ -209,7 +208,6 @@ Do not set destination variables in Production. Do not set
 | `ENQUIRY_EVENT_DEST_MAKE_GATEWAY_URL` | Staging Make gateway URL. |
 | `ENQUIRY_EVENT_DEST_MAKE_GATEWAY_API_KEY` | Sent as `x-make-apikey`. Never log this value. |
 | `ENQUIRY_EVENT_ALLOW_LIVE_LEADS` | Must stay unset/false in Phase B. |
-| `ENQUIRY_EVENT_PROCESSED_TIMEOUT_MS` | Milliseconds after `accepted` before a retry if `processed` never arrives. Default: `900000`. |
 | `GOOGLE_SPREADSHEET_ID` | Website spreadsheet for `Raw_Leads` and `Enquiry_Events`. |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` / `GOOGLE_PRIVATE_KEY` | Outbox Sheets credentials. |
 | `CRM_SPREADSHEET_ID` / `CRM_SHEET_TAB` | Read-only CRM mirror readiness lookup. |
