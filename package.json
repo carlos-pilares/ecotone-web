@@ -9,6 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:normalized-lead": "tsx scripts/testNormalizedLead.ts",
+    "test:enquiry-events": "tsx scripts/testEnquiryEvents.ts",
+    "test:enquiry-events-isolated": "tsx --env-file=.env.local scripts/validateEnquiryEventsIsolated.ts",
     "test:crm-raw-enquiries": "tsx scripts/testCrmRawEnquiries.ts",
     "test:crm-ingest-live": "tsx --env-file=.env.crm-ingest.local scripts/testCrmIngestServiceLive.ts",
     "test:crm-append-live": "tsx --env-file=.env.crm-ingest.local scripts/testCrmIngestServiceLive.ts",

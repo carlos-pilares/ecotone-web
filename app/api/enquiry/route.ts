@@ -3,6 +3,7 @@ import { google } from 'googleapis'
 import { Resend } from 'resend'
 
 import { ingestCrmRawEnquirySafely } from '@/lib/crmRawEnquiries'
+import { evaluateCrmProcessingReadiness, recordEnquiryCreatedAfterSave } from '@/lib/enquiryEvents'
 import {
   buildGoogleSheetsRow,
   buildNormalizedGoogleSheetsRow,
@@ -234,7 +235,16 @@ export async function POST(request: Request) {
   const lead = normalizeEnquiryToLead(payload, { dateTimeIso })
 
   // New CRM mirror: runs after the response, never affects it.
-  after(() => ingestCrmRawEnquirySafely({ payload, lead }))
+  // CRM processing stays blocked until this mirror row exists and is marked ready.
+  after(async () => {
+    await ingestCrmRawEnquirySafely({ payload, lead })
+    const readiness = await evaluateCrmProcessingReadiness({ enquiryId: lead.leadId })
+    if (!readiness.canTrigger) {
+      console.info(
+        `${LOG} crm processing skipped after mirror leadId=${lead.leadId} reason=${readiness.reason} crmMirror=${readiness.crmMirrorStatus}`,
+      )
+    }
+  })
 
   const legacySheetTab = resolveEnquirySheetTabName()
   const legacyAppendRange = structuredAppendRange(legacySheetTab)
@@ -295,6 +305,8 @@ export async function POST(request: Request) {
     console.info(
       `${LOG} response: ok=true (legacySheet=${String(sheetOk)} normalizedSheet=${String(normalizedOk)} email=${String(emailOk)} leadId=${lead.leadId})`,
     )
+    // Durable event registration after persistence. Failures never change this response.
+    await recordEnquiryCreatedAfterSave({ payload, lead })
     return NextResponse.json({ ok: true, leadId: lead.leadId })
   }
 
