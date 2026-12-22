@@ -7,12 +7,17 @@ import assert from 'node:assert/strict'
 import {
   ENQUIRY_CREATED_EVENT_TYPE,
   ENQUIRY_EVENT_HEADERS,
+  EVENT_IDEMPOTENCY_HEADER,
   acknowledgeEnquiryEvent,
   acknowledgeEnquiryEventSafely,
   buildEnquiryCreatedEvent,
   canTriggerCrmProcessing,
+  dispatchEnquiryCreatedEvent,
+  dispatchPendingEnquiryEvents,
   enquiryCreatedEventToRow,
   evaluateCrmProcessingReadiness,
+  isAcceptedAwaitingProcessed,
+  parseProcessedTimeoutMs,
   recoverMissingEnquiryCreatedEvents,
   recoverMissingEnquiryCreatedEventsSafely,
   refreshCrmMirrorStatus,
@@ -21,6 +26,7 @@ import {
   resolveEnquiryEventConfig,
   stableEnquiryEventId,
   type EnquiryEventEnv,
+  type EnquiryEventFetch,
   type EnquiryEventSheetApi,
 } from '../lib/enquiryEvents'
 import type { EnquiryPayload } from '../lib/enquiryPayload'
@@ -458,6 +464,261 @@ async function run() {
   })
   assert.equal(registerFailed.status, 'failed')
   console.log('ok - registration failure is captured and does not throw')
+
+  const dispatchEnv: EnquiryEventEnv = {
+    ...ENABLED_ENV,
+    ENQUIRY_EVENT_DESTINATIONS: 'make_gateway',
+    ENQUIRY_EVENT_DEST_MAKE_GATEWAY_URL: 'https://example.invalid/make-gateway',
+    ENQUIRY_EVENT_DEST_MAKE_GATEWAY_API_KEY: 'test-gateway-key',
+  }
+  const missingKey = resolveEnquiryEventConfig({
+    ...ENABLED_ENV,
+    ENQUIRY_EVENT_DESTINATIONS: 'make_gateway',
+    ENQUIRY_EVENT_DEST_MAKE_GATEWAY_URL: 'https://example.invalid/make-gateway',
+  })
+  assert.equal(missingKey.enabled, true)
+  if (missingKey.enabled) assert.equal(missingKey.destinationsEnabled, false)
+  const dispatchEnabled = resolveEnquiryEventConfig(dispatchEnv)
+  assert.equal(dispatchEnabled.enabled, true)
+  if (dispatchEnabled.enabled) assert.equal(dispatchEnabled.destinationsEnabled, true)
+  console.log('ok - Make gateway stays disabled without URL and API key')
+
+  const dispatchSheets = new FakeSheets()
+  const dispatchLead = seedLead(
+    dispatchSheets,
+    'TEST-261222-DSP1',
+    'dispatch@example.com',
+    planPayload('dispatch@example.com'),
+  )
+  const dispatchPayload = planPayload('dispatch@example.com')
+  await registerEnquiryCreatedEvent({
+    payload: dispatchPayload,
+    lead: dispatchLead,
+    env: dispatchEnv,
+    sheets: dispatchSheets,
+    nowIso: TS,
+  })
+  assert.equal((dispatchSheets.tabs.Enquiry_Events ?? [])[1]?.[14], 'pending')
+
+  const blocked = await dispatchEnquiryCreatedEvent({
+    eventId: 'enquiry.created:TEST-261222-DSP1',
+    env: dispatchEnv,
+    sheets: dispatchSheets,
+    nowIso: TS,
+    fetchImpl: async () => {
+      throw new Error('dispatch should not run before CRM mirror is ready')
+    },
+  })
+  assert.deepEqual(blocked, {
+    status: 'skipped',
+    eventId: 'enquiry.created:TEST-261222-DSP1',
+    reason: 'crm_mirror_not_ready',
+  })
+  console.log('ok - dispatcher waits for CRM mirror readiness')
+
+  dispatchSheets.tabs.Raw_Enquiries!.push([dispatchLead.leadId])
+  const calls: Array<{ url: string; headers: Record<string, string>; body: string }> = []
+  let nextStatus = 500
+  const fetchImpl: EnquiryEventFetch = async (url, init) => {
+    calls.push({ url, headers: init.headers, body: init.body })
+    return { status: nextStatus, text: async () => '' }
+  }
+  const failed = await dispatchEnquiryCreatedEvent({
+    eventId: 'enquiry.created:TEST-261222-DSP1',
+    env: dispatchEnv,
+    sheets: dispatchSheets,
+    nowIso: TS,
+    fetchImpl,
+  })
+  assert.equal(failed.status, 'failed')
+  assert.equal((dispatchSheets.tabs.Enquiry_Events ?? [])[1]?.[14], 'failed')
+  nextStatus = 200
+  const retried = await dispatchPendingEnquiryEvents({
+    env: dispatchEnv,
+    sheets: dispatchSheets,
+    nowIso: TS,
+    fetchImpl,
+  })
+  assert.equal(retried.status, 'dispatched')
+  if (retried.status === 'dispatched') assert.equal(retried.accepted, 1)
+  const dispatchedRow = (dispatchSheets.tabs.Enquiry_Events ?? [])[1] ?? []
+  assert.equal(dispatchedRow[0], 'enquiry.created:TEST-261222-DSP1')
+  assert.equal(dispatchedRow[14], 'accepted')
+  assert.equal(JSON.parse(dispatchedRow[15] ?? '{}').make_gateway.status, 'accepted')
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1]?.headers['x-make-apikey'], 'test-gateway-key')
+  assert.equal(calls[1]?.headers[EVENT_IDEMPOTENCY_HEADER], 'enquiry.created:TEST-261222-DSP1')
+  assert.equal(JSON.parse(calls[1]?.body ?? '{}').id, 'enquiry.created:TEST-261222-DSP1')
+  const processedAck = await acknowledgeEnquiryEvent({
+    eventId: 'enquiry.created:TEST-261222-DSP1',
+    destination: 'make_gateway',
+    status: 'processed',
+    env: dispatchEnv,
+    sheets: dispatchSheets,
+    nowIso: TS,
+  })
+  assert.equal(processedAck.status, 'updated')
+  if (processedAck.status === 'updated') assert.equal(processedAck.dispatchStatus, 'processed')
+  console.log('ok - HTTP 200 is stored as accepted, retries keep the stable event ID, processed needs ack')
+
+  assert.equal(parseProcessedTimeoutMs(undefined), 15 * 60 * 1000)
+  assert.equal(parseProcessedTimeoutMs('1000'), 1000)
+  assert.equal(
+    isAcceptedAwaitingProcessed({
+      dispatchStatus: 'accepted',
+      updatedAt: TS,
+      nowIso: TS,
+      timeoutMs: 1000,
+    }),
+    false,
+  )
+  assert.equal(
+    isAcceptedAwaitingProcessed({
+      dispatchStatus: 'accepted',
+      updatedAt: TS,
+      nowIso: '2026-12-22T09:00:02.000Z',
+      timeoutMs: 1000,
+    }),
+    true,
+  )
+  console.log('ok - accepted rows become retryable only after the processed timeout')
+
+  const staleEnv: EnquiryEventEnv = {
+    ...dispatchEnv,
+    ENQUIRY_EVENT_PROCESSED_TIMEOUT_MS: '1000',
+  }
+  const staleSheets = new FakeSheets()
+  const staleLead = seedLead(
+    staleSheets,
+    'TEST-261222-STL1',
+    'stale@example.com',
+    planPayload('stale@example.com'),
+  )
+  staleSheets.tabs.Raw_Enquiries!.push([staleLead.leadId])
+  await registerEnquiryCreatedEvent({
+    payload: planPayload('stale@example.com'),
+    lead: staleLead,
+    env: staleEnv,
+    sheets: staleSheets,
+    nowIso: TS,
+  })
+  const created = {
+    contacts: new Set<string>(),
+    opportunities: new Set<string>(),
+    communications: new Set<string>(),
+  }
+  const staleCalls: Array<{ id: string; idempotencyKey: string | undefined }> = []
+  const staleFetch: EnquiryEventFetch = async (_url, init) => {
+    const body = JSON.parse(init.body) as { id: string }
+    staleCalls.push({ id: body.id, idempotencyKey: init.headers[EVENT_IDEMPOTENCY_HEADER] })
+    created.contacts.add(body.id)
+    created.opportunities.add(body.id)
+    created.communications.add(body.id)
+    return { status: 200, text: async () => '' }
+  }
+  const firstAccept = await dispatchEnquiryCreatedEvent({
+    eventId: 'enquiry.created:TEST-261222-STL1',
+    env: staleEnv,
+    sheets: staleSheets,
+    nowIso: TS,
+    fetchImpl: staleFetch,
+  })
+  assert.equal(firstAccept.status, 'accepted')
+  const acceptedUpdatedAt = (staleSheets.tabs.Enquiry_Events ?? [])[1]?.[18]
+  const crmRefresh = await refreshCrmMirrorStatus({
+    enquiryId: staleLead.leadId,
+    env: staleEnv,
+    sheets: staleSheets,
+    nowIso: '2026-12-22T09:00:00.500Z',
+  })
+  assert.equal(crmRefresh, 'ready')
+  assert.equal((staleSheets.tabs.Enquiry_Events ?? [])[1]?.[18], acceptedUpdatedAt)
+  const withinTimeout = await dispatchPendingEnquiryEvents({
+    env: staleEnv,
+    sheets: staleSheets,
+    nowIso: '2026-12-22T09:00:00.500Z',
+    fetchImpl: staleFetch,
+  })
+  assert.equal(withinTimeout.status, 'dispatched')
+  if (withinTimeout.status === 'dispatched') assert.equal(withinTimeout.attempted, 0)
+  const waiting = await dispatchEnquiryCreatedEvent({
+    eventId: 'enquiry.created:TEST-261222-STL1',
+    env: staleEnv,
+    sheets: staleSheets,
+    nowIso: '2026-12-22T09:00:00.500Z',
+    fetchImpl: staleFetch,
+  })
+  assert.deepEqual(waiting, {
+    status: 'skipped',
+    eventId: 'enquiry.created:TEST-261222-STL1',
+    reason: 'awaiting_processed',
+  })
+  assert.equal(staleCalls.length, 1)
+  const staleRetry = await dispatchPendingEnquiryEvents({
+    env: staleEnv,
+    sheets: staleSheets,
+    nowIso: '2026-12-22T09:00:02.000Z',
+    fetchImpl: staleFetch,
+  })
+  assert.equal(staleRetry.status, 'dispatched')
+  if (staleRetry.status === 'dispatched') assert.equal(staleRetry.accepted, 1)
+  const staleRow = (staleSheets.tabs.Enquiry_Events ?? [])[1] ?? []
+  assert.equal(staleRow[14], 'accepted')
+  assert.equal(JSON.parse(staleRow[15] ?? '{}').make_gateway.status, 'accepted')
+  assert.equal(staleCalls.length, 2)
+  assert.equal(staleCalls[0]?.id, 'enquiry.created:TEST-261222-STL1')
+  assert.equal(staleCalls[1]?.id, 'enquiry.created:TEST-261222-STL1')
+  assert.equal(staleCalls[1]?.idempotencyKey, 'enquiry.created:TEST-261222-STL1')
+  assert.equal(created.contacts.size, 1)
+  assert.equal(created.opportunities.size, 1)
+  assert.equal(created.communications.size, 1)
+  const staleProcessed = await acknowledgeEnquiryEvent({
+    eventId: 'enquiry.created:TEST-261222-STL1',
+    destination: 'make_gateway',
+    status: 'processed',
+    env: staleEnv,
+    sheets: staleSheets,
+    nowIso: '2026-12-22T09:00:02.000Z',
+  })
+  assert.equal(staleProcessed.status, 'updated')
+  if (staleProcessed.status === 'updated') assert.equal(staleProcessed.dispatchStatus, 'processed')
+  const afterProcessed = await dispatchPendingEnquiryEvents({
+    env: staleEnv,
+    sheets: staleSheets,
+    nowIso: '2026-12-22T09:30:00.000Z',
+    fetchImpl: staleFetch,
+  })
+  assert.equal(afterProcessed.status, 'dispatched')
+  if (afterProcessed.status === 'dispatched') assert.equal(afterProcessed.attempted, 0)
+  assert.equal(staleCalls.length, 2)
+  console.log('ok - stale accepted events retry with the same ID and stay processed-terminal')
+
+  const liveSheets = new FakeSheets()
+  const liveLead = normalizeEnquiryToLead(planPayload('person@company.com'), {
+    dateTimeIso: TS,
+    leadId: 'ECO-261222-LIVE',
+  })
+  seedLead(liveSheets, liveLead.leadId, liveLead.email, planPayload('person@company.com'))
+  liveSheets.tabs.Raw_Enquiries!.push([liveLead.leadId])
+  await registerEnquiryCreatedEvent({
+    payload: planPayload('person@company.com'),
+    lead: liveLead,
+    env: dispatchEnv,
+    sheets: liveSheets,
+    nowIso: TS,
+  })
+  const liveSkipped = await dispatchEnquiryCreatedEvent({
+    eventId: 'enquiry.created:ECO-261222-LIVE',
+    env: dispatchEnv,
+    sheets: liveSheets,
+    nowIso: TS,
+    fetchImpl: async () => {
+      throw new Error('live lead dispatch is disabled in Phase B')
+    },
+  })
+  assert.equal(liveSkipped.status, 'skipped')
+  if (liveSkipped.status === 'skipped') assert.equal(liveSkipped.reason, 'synthetic_only')
+  console.log('ok - Phase B dispatcher sends synthetic events only')
 
   console.log('enquiry event checks passed')
 }

@@ -8,9 +8,9 @@ import { isSyntheticCrmEnquiry } from '@/lib/crmRawEnquiries'
 import type { NormalizedLead } from '@/lib/normalizedLead'
 
 /**
- * Website-wide enquiry.created event registration.
+ * Website-wide enquiry.created event registration and dispatch.
  * Registration is durable in a Google Sheet outbox and never changes the enquiry HTTP result.
- * External destinations stay disabled until a later phase.
+ * Destinations stay off unless explicitly configured. Production destinations stay inactive.
  */
 
 const LOG = '[enquiry/events]'
@@ -19,7 +19,13 @@ export const ENQUIRY_CREATED_EVENT_TYPE = 'enquiry.created'
 export const ENQUIRY_EVENT_SCHEMA_VERSION = 1
 export const DEFAULT_ENQUIRY_EVENTS_TAB = 'Enquiry_Events'
 export const DEFAULT_EVENT_TIMEOUT_MS = 8_000
+export const DEFAULT_DISPATCH_TIMEOUT_MS = 8_000
 export const DEFAULT_RECOVERY_LIMIT = 25
+export const DEFAULT_DISPATCH_RETRY_LIMIT = 25
+export const DEFAULT_PROCESSED_TIMEOUT_MS = 15 * 60 * 1000
+export const MAKE_GATEWAY_DESTINATION = 'make_gateway'
+export const MAKE_GATEWAY_API_KEY_HEADER = 'x-make-apikey'
+export const EVENT_IDEMPOTENCY_HEADER = 'Idempotency-Key'
 
 export const ENQUIRY_EVENT_HEADERS = [
   'EVENT ID',
@@ -86,6 +92,13 @@ export type EnquiryEventSheetApi = {
   appendValues: (spreadsheetId: string, range: string, values: string[][]) => Promise<void>
 }
 
+export type EnquiryEventDestination = {
+  name: string
+  url: string
+  apiKey: string | null
+  apiKeyHeader: string | null
+}
+
 export type EnquiryEventConfig =
   | { enabled: false; reason: string }
   | {
@@ -94,6 +107,9 @@ export type EnquiryEventConfig =
       eventsTab: string
       leadsTab: string
       destinationsEnabled: boolean
+      destinations: EnquiryEventDestination[]
+      allowLiveLeads: boolean
+      processedTimeoutMs: number
       goLiveAt: string | null
       crmSpreadsheetId: string | null
       crmSheetTab: string
@@ -117,11 +133,34 @@ export type AckOutcome =
   | { status: 'not_found'; eventId: string }
   | { status: 'rejected'; reason: string }
 
+export type DispatchOutcome =
+  | { status: 'accepted'; eventId: string; destinations: string[] }
+  | { status: 'skipped'; eventId: string; reason: string }
+  | { status: 'failed'; eventId: string; reason: string }
+  | { status: 'timeout'; eventId: string }
+
+export type DispatchPendingOutcome =
+  | { status: 'dispatched'; attempted: number; accepted: number; skipped: number; failed: number }
+  | { status: 'skipped'; reason: string }
+  | { status: 'failed'; reason: string }
+  | { status: 'timeout' }
+
+export type EnquiryEventFetch = (
+  url: string,
+  init: {
+    method: string
+    headers: Record<string, string>
+    body: string
+    signal?: AbortSignal
+  },
+) => Promise<{ status: number; text: () => Promise<string> }>
+
 type SafeDeps = {
   env?: EnquiryEventEnv
   sheets?: EnquiryEventSheetApi
   timeoutMs?: number
   nowIso?: string
+  fetchImpl?: EnquiryEventFetch
 }
 
 export function stableEnquiryEventId(
@@ -139,21 +178,77 @@ export function resolveEnquiryEventConfig(env: EnquiryEventEnv = process.env): E
   if (!spreadsheetId) {
     return { enabled: false, reason: 'missing_spreadsheet_id' }
   }
-  const destinations = (env.ENQUIRY_EVENT_DESTINATIONS ?? '')
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean)
+  const destinations = resolveEnquiryEventDestinations(env)
   return {
     enabled: true,
     spreadsheetId,
     eventsTab: env.ENQUIRY_EVENTS_SHEET_TAB?.trim() || DEFAULT_ENQUIRY_EVENTS_TAB,
     leadsTab: resolveNormalizedSheetTabName(env),
-    // Phase A: destinations remain off even if names are listed without URLs.
-    destinationsEnabled: destinations.length > 0 && destinations.every((name) => Boolean(destinationUrl(env, name))),
+    destinationsEnabled: destinations.length > 0,
+    destinations,
+    // Phase B local default: dispatch synthetic events only.
+    allowLiveLeads: env.ENQUIRY_EVENT_ALLOW_LIVE_LEADS?.trim() === 'true',
+    processedTimeoutMs: parseProcessedTimeoutMs(env.ENQUIRY_EVENT_PROCESSED_TIMEOUT_MS),
     goLiveAt: parseGoLiveAt(env.ENQUIRY_EVENTS_GO_LIVE_AT),
     crmSpreadsheetId: env.CRM_SPREADSHEET_ID?.trim() || null,
     crmSheetTab: env.CRM_SHEET_TAB?.trim() || 'Raw_Enquiries',
   }
+}
+
+export function destinationEnvSuffix(name: string): string {
+  return name.replace(/[^A-Za-z0-9]+/g, '_').toUpperCase()
+}
+
+export function resolveEnquiryEventDestinations(env: EnquiryEventEnv): EnquiryEventDestination[] {
+  const names = (env.ENQUIRY_EVENT_DESTINATIONS ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean)
+  if (names.length === 0) return []
+
+  const destinations: EnquiryEventDestination[] = []
+  for (const name of names) {
+    const url = destinationUrl(env, name)
+    if (!url) return []
+    if (name === MAKE_GATEWAY_DESTINATION) {
+      const apiKey = env.ENQUIRY_EVENT_DEST_MAKE_GATEWAY_API_KEY?.trim() || ''
+      if (!apiKey) return []
+      destinations.push({
+        name,
+        url,
+        apiKey,
+        apiKeyHeader: MAKE_GATEWAY_API_KEY_HEADER,
+      })
+      continue
+    }
+    destinations.push({ name, url, apiKey: null, apiKeyHeader: null })
+  }
+  return destinations
+}
+
+export function isAcceptedDestinationHttpStatus(status: number): boolean {
+  // HTTP 200/202 mean the webhook accepted the event. They are not processed.
+  return status === 200 || status === 202
+}
+
+export function parseProcessedTimeoutMs(raw: string | undefined): number {
+  const value = Number(raw?.trim())
+  return Number.isFinite(value) && value >= 0 ? value : DEFAULT_PROCESSED_TIMEOUT_MS
+}
+
+export function isAcceptedAwaitingProcessed(input: {
+  dispatchStatus: string
+  destinationStatus?: string
+  updatedAt: string
+  nowIso: string
+  timeoutMs: number
+}): boolean {
+  const status = (input.destinationStatus || input.dispatchStatus).trim()
+  if (status !== 'accepted') return false
+  const updatedMs = Date.parse(input.updatedAt)
+  const nowMs = Date.parse(input.nowIso)
+  if (!Number.isFinite(updatedMs) || !Number.isFinite(nowMs)) return true
+  return nowMs - updatedMs >= input.timeoutMs
 }
 
 export function parseGoLiveAt(raw: string | undefined): string | null {
@@ -178,7 +273,7 @@ export function canTriggerCrmProcessing(input: {
 }
 
 function destinationUrl(env: EnquiryEventEnv, name: string): string {
-  const key = `ENQUIRY_EVENT_DEST_${name.replace(/[^A-Za-z0-9]+/g, '_').toUpperCase()}_URL`
+  const key = `ENQUIRY_EVENT_DEST_${destinationEnvSuffix(name)}_URL`
   return env[key]?.trim() ?? ''
 }
 
@@ -518,12 +613,6 @@ export async function registerEnquiryCreatedEvent(
     `${LOG} register ok eventId=${event.id} enquiryId=${event.data.enquiryId} dispatch=${config.destinationsEnabled ? 'pending' : 'disabled'}`,
   )
 
-  if (config.destinationsEnabled) {
-    console.info(`${LOG} dispatch deferred eventId=${event.id} reason=phase_a_destinations_not_wired`)
-  } else {
-    console.info(`${LOG} dispatch skipped reason=destinations_disabled eventId=${event.id}`)
-  }
-
   return { status: 'registered', eventId: event.id }
 }
 
@@ -669,12 +758,353 @@ export async function recoverMissingEnquiryCreatedEventsSafely(
   }
 }
 
-function parseDestinationResults(raw: string): Record<string, { status?: string }> {
+function parseDestinationResults(raw: string): Record<string, { status?: string; httpStatus?: number }> {
   try {
-    const parsed = JSON.parse(raw || '{}') as Record<string, { status?: string }>
+    const parsed = JSON.parse(raw || '{}') as Record<string, { status?: string; httpStatus?: number }>
     return parsed && typeof parsed === 'object' ? parsed : {}
   } catch {
     return {}
+  }
+}
+
+function cellIsTrue(value: string | undefined): boolean {
+  const normalized = (value ?? '').trim().toLowerCase()
+  return normalized === 'true' || normalized === '1'
+}
+
+function destinationNeedsDispatch(
+  status: string | undefined,
+  updatedAt: string,
+  nowIso: string,
+  timeoutMs: number,
+): boolean {
+  if (status === 'processed') return false
+  if (status === 'accepted') {
+    return isAcceptedAwaitingProcessed({
+      dispatchStatus: 'accepted',
+      destinationStatus: status,
+      updatedAt,
+      nowIso,
+      timeoutMs,
+    })
+  }
+  return true
+}
+
+function defaultFetch(url: string, init: {
+  method: string
+  headers: Record<string, string>
+  body: string
+  signal?: AbortSignal
+}): Promise<{ status: number; text: () => Promise<string> }> {
+  return fetch(url, init)
+}
+
+function eventFromOutboxRow(row: string[], leadRow?: string[]): EnquiryCreatedEvent | null {
+  const eventId = (row[0] ?? '').trim()
+  const enquiryId = (row[3] ?? '').trim()
+  if (!eventId || !enquiryId) return null
+  const createdAt = (row[4] ?? '').trim()
+  return {
+    specversion: '1.0',
+    id: eventId,
+    type: ENQUIRY_CREATED_EVENT_TYPE,
+    source: 'ecotone.website',
+    time: createdAt,
+    datacontenttype: 'application/json',
+    data: {
+      schemaVersion: ENQUIRY_EVENT_SCHEMA_VERSION,
+      enquiryId,
+      kind: (row[5] ?? '').trim(),
+      flowType: (row[6] ?? '').trim(),
+      formSource: (row[7] ?? '').trim(),
+      typeOfLead: (row[8] ?? '').trim(),
+      campaignName: (row[9] ?? '').trim(),
+      landingPage: (row[10] ?? '').trim(),
+      conversationChannel: (row[11] ?? '').trim(),
+      acquisitionChannel: (leadRow?.[3] ?? '').trim() || 'Web Form',
+      isSynthetic: cellIsTrue(row[12]),
+      persistedAt: createdAt,
+    },
+  }
+}
+
+async function writeDispatchResult(
+  sheets: EnquiryEventSheetApi,
+  spreadsheetId: string,
+  eventsTab: string,
+  eventId: string,
+  destination: string,
+  result: { status: 'accepted' | 'failed'; httpStatus?: number; error?: string },
+  destinationsEnabled: boolean,
+  nowIso: string,
+): Promise<EnquiryEventDispatchStatus> {
+  const rows = await readEventRows(sheets, spreadsheetId, eventsTab)
+  const rowIndex = findEventRowIndex(rows, eventId)
+  if (rowIndex < 1) throw new Error('event_not_found')
+  const current = [...(rows[rowIndex] ?? [])]
+  while (current.length < ENQUIRY_EVENT_COLUMN_COUNT) current.push('')
+  const results = parseDestinationResults(current[15] ?? '{}')
+  const previous = results[destination]?.status
+  if (previous === 'processed') {
+    return (current[14] as EnquiryEventDispatchStatus) || 'processed'
+  }
+  results[destination] = {
+    status: result.status,
+    ...(result.httpStatus != null ? { httpStatus: result.httpStatus } : {}),
+  }
+  const dispatchStatus = rollupDispatchStatus(results, destinationsEnabled)
+  current[14] = dispatchStatus
+  current[15] = JSON.stringify(results)
+  current[16] = String(Number(current[16] || '0') + (result.status === 'failed' ? 1 : 0))
+  current[17] = result.status === 'failed' ? (result.error ?? 'destination_failed').slice(0, 180) : ''
+  current[18] = nowIso
+  const sheetRow = rowIndex + 1
+  await sheets.updateValues(
+    spreadsheetId,
+    `${quoteSheetTabForA1(eventsTab)}!A${sheetRow}:${columnLetter(ENQUIRY_EVENT_COLUMN_COUNT)}${sheetRow}`,
+    [current],
+  )
+  return dispatchStatus
+}
+
+async function postDestination(
+  destination: EnquiryEventDestination,
+  event: EnquiryCreatedEvent,
+  fetchImpl: EnquiryEventFetch,
+  timeoutMs: number,
+): Promise<{ status: 'accepted' | 'failed'; httpStatus?: number; error?: string }> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  }
+  if (destination.apiKey && destination.apiKeyHeader) {
+    headers[destination.apiKeyHeader] = destination.apiKey
+  }
+  headers[EVENT_IDEMPOTENCY_HEADER] = event.id
+  try {
+    const response = await withTimeout(
+      fetchImpl(destination.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(event),
+        signal: AbortSignal.timeout(timeoutMs),
+      }),
+      timeoutMs,
+    )
+    if (isAcceptedDestinationHttpStatus(response.status)) {
+      return { status: 'accepted', httpStatus: response.status }
+    }
+    return {
+      status: 'failed',
+      httpStatus: response.status,
+      error: `http_${response.status}`,
+    }
+  } catch (error) {
+    return { status: 'failed', error: describeError(error) }
+  }
+}
+
+export async function dispatchEnquiryCreatedEvent(
+  input: { eventId: string } & SafeDeps,
+): Promise<DispatchOutcome> {
+  const env = input.env ?? process.env
+  const config = resolveEnquiryEventConfig(env)
+  const eventId = input.eventId.trim()
+  if (!config.enabled) return { status: 'skipped', eventId, reason: config.reason }
+  if (!config.destinationsEnabled) return { status: 'skipped', eventId, reason: 'destinations_disabled' }
+
+  const sheets = input.sheets ?? createEnquiryEventSheetsClient(env)
+  await ensureEventsTab(sheets, config.spreadsheetId, config.eventsTab)
+  let rows = await readEventRows(sheets, config.spreadsheetId, config.eventsTab)
+  let rowIndex = findEventRowIndex(rows, eventId)
+  if (rowIndex < 1) return { status: 'failed', eventId, reason: 'event_not_found' }
+
+  let row = rows[rowIndex] ?? []
+  if ((row[13] ?? '').trim() === 'duplicate') {
+    return { status: 'skipped', eventId, reason: 'duplicate' }
+  }
+
+  const enquiryId = (row[3] ?? '').trim()
+  const isSynthetic = cellIsTrue(row[12])
+  if (!isSynthetic && !config.allowLiveLeads) {
+    console.info(`${LOG} dispatch skipped eventId=${eventId} reason=synthetic_only`)
+    return { status: 'skipped', eventId, reason: 'synthetic_only' }
+  }
+
+  const crmStatus = await refreshCrmMirrorStatus({
+    enquiryId,
+    env,
+    sheets,
+    nowIso: input.nowIso,
+  })
+  if (crmStatus !== 'ready') {
+    console.info(`${LOG} dispatch skipped eventId=${eventId} reason=crm_mirror_not_ready`)
+    return { status: 'skipped', eventId, reason: 'crm_mirror_not_ready' }
+  }
+
+  rows = await readEventRows(sheets, config.spreadsheetId, config.eventsTab)
+  rowIndex = findEventRowIndex(rows, eventId)
+  if (rowIndex < 1) return { status: 'failed', eventId, reason: 'event_not_found' }
+  row = rows[rowIndex] ?? []
+  if ((row[14] ?? '').trim() === 'processed') {
+    return { status: 'skipped', eventId, reason: 'already_processed' }
+  }
+
+  const leadRows = await sheets.getValues(
+    config.spreadsheetId,
+    `${quoteSheetTabForA1(config.leadsTab)}!A:T`,
+  )
+  const leadRow = leadRows.find((lead, index) => index > 0 && (lead[1] ?? '').trim() === enquiryId)
+  const event = eventFromOutboxRow(row, leadRow)
+  if (!event) return { status: 'failed', eventId, reason: 'invalid_outbox_row' }
+
+  const results = parseDestinationResults(row[15] ?? '{}')
+  const nowIso = input.nowIso ?? new Date().toISOString()
+  const pendingDestinations = config.destinations.filter((destination) =>
+    destinationNeedsDispatch(
+      results[destination.name]?.status,
+      (row[18] ?? '').trim(),
+      nowIso,
+      config.processedTimeoutMs,
+    ),
+  )
+  if (pendingDestinations.length === 0) {
+    const waitingForProcessed = config.destinations.some(
+      (destination) => results[destination.name]?.status === 'accepted',
+    )
+    return {
+      status: 'skipped',
+      eventId,
+      reason: waitingForProcessed ? 'awaiting_processed' : 'already_processed',
+    }
+  }
+
+  const fetchImpl = input.fetchImpl ?? defaultFetch
+  const timeoutMs = input.timeoutMs ?? DEFAULT_DISPATCH_TIMEOUT_MS
+  const accepted: string[] = []
+  let lastError = ''
+
+  for (const destination of pendingDestinations) {
+    const posted = await postDestination(destination, event, fetchImpl, timeoutMs)
+    await writeDispatchResult(
+      sheets,
+      config.spreadsheetId,
+      config.eventsTab,
+      eventId,
+      destination.name,
+      posted,
+      true,
+      nowIso,
+    )
+    if (posted.status === 'accepted') {
+      accepted.push(destination.name)
+      console.info(
+        `${LOG} dispatch accepted eventId=${eventId} destination=${destination.name} httpStatus=${posted.httpStatus}`,
+      )
+    } else {
+      lastError = posted.error ?? 'destination_failed'
+      console.error(
+        `${LOG} dispatch failed eventId=${eventId} destination=${destination.name} reason=${lastError}`,
+      )
+    }
+  }
+
+  if (accepted.length === pendingDestinations.length) {
+    return { status: 'accepted', eventId, destinations: accepted }
+  }
+  return { status: 'failed', eventId, reason: lastError || 'destination_failed' }
+}
+
+export async function dispatchEnquiryCreatedEventSafely(
+  input: { eventId: string } & SafeDeps,
+): Promise<DispatchOutcome> {
+  try {
+    return await withTimeout(
+      dispatchEnquiryCreatedEvent(input),
+      input.timeoutMs ?? DEFAULT_DISPATCH_TIMEOUT_MS,
+    )
+  } catch (error) {
+    if (error instanceof EnquiryEventTimeoutError) {
+      console.error(`${LOG} dispatch timeout eventId=${input.eventId}`)
+      return { status: 'timeout', eventId: input.eventId }
+    }
+    const reason = describeError(error)
+    console.error(`${LOG} dispatch failed eventId=${input.eventId} reason=${reason}`)
+    return { status: 'failed', eventId: input.eventId, reason }
+  }
+}
+
+export async function dispatchPendingEnquiryEvents(
+  input: { limit?: number } & SafeDeps = {},
+): Promise<DispatchPendingOutcome> {
+  const env = input.env ?? process.env
+  const config = resolveEnquiryEventConfig(env)
+  if (!config.enabled) return { status: 'skipped', reason: config.reason }
+  if (!config.destinationsEnabled) return { status: 'skipped', reason: 'destinations_disabled' }
+
+  const sheets = input.sheets ?? createEnquiryEventSheetsClient(env)
+  await ensureEventsTab(sheets, config.spreadsheetId, config.eventsTab)
+  const rows = await readEventRows(sheets, config.spreadsheetId, config.eventsTab)
+  const limit = input.limit ?? DEFAULT_DISPATCH_RETRY_LIMIT
+  let attempted = 0
+  let accepted = 0
+  let skipped = 0
+  let failed = 0
+
+  for (let i = rows.length - 1; i >= 1 && attempted < limit; i--) {
+    const row = rows[i] ?? []
+    const eventId = (row[0] ?? '').trim()
+    if (!eventId || (row[13] ?? '').trim() === 'duplicate') continue
+    const dispatchStatus = (row[14] ?? '').trim()
+    if (dispatchStatus === 'disabled' || dispatchStatus === 'processed') continue
+    if (
+      dispatchStatus === 'accepted' &&
+      !isAcceptedAwaitingProcessed({
+        dispatchStatus,
+        updatedAt: (row[18] ?? '').trim(),
+        nowIso: input.nowIso ?? new Date().toISOString(),
+        timeoutMs: config.processedTimeoutMs,
+      })
+    ) {
+      continue
+    }
+    attempted += 1
+    const outcome = await dispatchEnquiryCreatedEvent({
+      eventId,
+      env,
+      sheets,
+      fetchImpl: input.fetchImpl,
+      timeoutMs: input.timeoutMs,
+      nowIso: input.nowIso,
+    })
+    if (outcome.status === 'accepted') accepted += 1
+    else if (outcome.status === 'skipped') skipped += 1
+    else failed += 1
+  }
+
+  console.info(
+    `${LOG} dispatch pending complete attempted=${attempted} accepted=${accepted} skipped=${skipped} failed=${failed}`,
+  )
+  return { status: 'dispatched', attempted, accepted, skipped, failed }
+}
+
+export async function dispatchPendingEnquiryEventsSafely(
+  input: { limit?: number } & SafeDeps = {},
+): Promise<DispatchPendingOutcome> {
+  try {
+    return await withTimeout(
+      dispatchPendingEnquiryEvents(input),
+      input.timeoutMs ?? DEFAULT_EVENT_TIMEOUT_MS * 2,
+    )
+  } catch (error) {
+    if (error instanceof EnquiryEventTimeoutError) {
+      console.error(`${LOG} dispatch pending timeout`)
+      return { status: 'timeout' }
+    }
+    const reason = describeError(error)
+    console.error(`${LOG} dispatch pending failed reason=${reason}`)
+    return { status: 'failed', reason }
   }
 }
 
@@ -818,8 +1248,9 @@ export async function refreshCrmMirrorStatus(
 
   const current = [...(rows[rowIndex] ?? [])]
   while (current.length < ENQUIRY_EVENT_COLUMN_COUNT) current.push('')
+  if ((current[19] ?? '').trim() === status) return status
+  // Keep UPDATED AT as the last dispatch/ack time so accepted-without-processed timeout is not reset.
   current[19] = status
-  current[18] = input.nowIso ?? new Date().toISOString()
   const sheetRow = rowIndex + 1
   await sheets.updateValues(
     config.spreadsheetId,
@@ -866,7 +1297,7 @@ export async function acknowledgeEnquiryEventSafely(
   }
 }
 
-/** After a successful enquiry save: register, recover post-go-live gaps, then refresh CRM readiness. */
+/** After a successful enquiry save: register, recover, then dispatch retryable synthetic events. */
 export async function recordEnquiryCreatedAfterSave(
   input: { payload: EnquiryPayload; lead: NormalizedLead } & SafeDeps,
 ): Promise<void> {
@@ -887,11 +1318,15 @@ export async function recordEnquiryCreatedAfterSave(
   })
   if (!readiness.canTrigger) {
     console.info(
-      `${LOG} crm processing skipped enquiryId=${input.lead.leadId} reason=${readiness.reason} crmMirror=${readiness.crmMirrorStatus}`,
+      `${LOG} dispatch skipped enquiryId=${input.lead.leadId} reason=${readiness.reason} crmMirror=${readiness.crmMirrorStatus}`,
     )
     return
   }
-  console.info(
-    `${LOG} crm processing deferred enquiryId=${input.lead.leadId} reason=phase_a_destinations_not_wired`,
-  )
+  await dispatchPendingEnquiryEventsSafely({
+    env: input.env,
+    sheets: input.sheets,
+    fetchImpl: input.fetchImpl,
+    timeoutMs: input.timeoutMs,
+    nowIso: input.nowIso,
+  })
 }

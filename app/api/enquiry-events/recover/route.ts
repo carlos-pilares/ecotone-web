@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 
 import {
+  dispatchPendingEnquiryEventsSafely,
   enquiryEventsSecret,
   recoverMissingEnquiryCreatedEventsSafely,
   secretsMatch,
@@ -32,15 +33,17 @@ async function recover(request: Request) {
   const denied = authorize(request)
   if (denied) return denied
   const result = await recoverMissingEnquiryCreatedEventsSafely()
+  const dispatch = await dispatchPendingEnquiryEventsSafely()
   if (result.status === 'recovered') {
     return NextResponse.json({
       ok: true,
       registered: result.registered,
       scanned: result.scanned,
+      dispatch,
     })
   }
   if (result.status === 'skipped') {
-    return NextResponse.json({ ok: true, skipped: result.reason })
+    return NextResponse.json({ ok: true, skipped: result.reason, dispatch })
   }
   return NextResponse.json({ ok: false, status: result.status }, { status: 500 })
 }

@@ -3,7 +3,11 @@ import { google } from 'googleapis'
 import { Resend } from 'resend'
 
 import { ingestCrmRawEnquirySafely } from '@/lib/crmRawEnquiries'
-import { evaluateCrmProcessingReadiness, recordEnquiryCreatedAfterSave } from '@/lib/enquiryEvents'
+import {
+  dispatchPendingEnquiryEventsSafely,
+  evaluateCrmProcessingReadiness,
+  recordEnquiryCreatedAfterSave,
+} from '@/lib/enquiryEvents'
 import {
   buildGoogleSheetsRow,
   buildNormalizedGoogleSheetsRow,
@@ -241,9 +245,11 @@ export async function POST(request: Request) {
     const readiness = await evaluateCrmProcessingReadiness({ enquiryId: lead.leadId })
     if (!readiness.canTrigger) {
       console.info(
-        `${LOG} crm processing skipped after mirror leadId=${lead.leadId} reason=${readiness.reason} crmMirror=${readiness.crmMirrorStatus}`,
+        `${LOG} dispatch skipped after mirror leadId=${lead.leadId} reason=${readiness.reason} crmMirror=${readiness.crmMirrorStatus}`,
       )
+      return
     }
+    await dispatchPendingEnquiryEventsSafely()
   })
 
   const legacySheetTab = resolveEnquirySheetTabName()
