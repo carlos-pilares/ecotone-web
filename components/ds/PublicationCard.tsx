@@ -26,7 +26,7 @@ export function PublicationCard({
       <div className="ds-publication-card__body">
         <p className="ds-publication-card__meta">{meta}</p>
         <h3 className="ds-publication-card__title">{title}</h3>
-        <EcotoneTextLinkDecorative intent="contextual">Learn more</EcotoneTextLinkDecorative>
+        <EcotoneTextLinkDecorative intent="contextual">Read article</EcotoneTextLinkDecorative>
       </div>
     </Link>
   )

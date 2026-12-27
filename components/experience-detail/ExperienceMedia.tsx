@@ -19,6 +19,8 @@ import {
   isExperienceDetailPlaceholderImage,
   resolveExperienceDetailMediaLayout,
 } from './mediaUtils'
+import { IconChevronLeftWhite, IconChevronRightWhite } from '@/components/ds/icons'
+import { EcotoneIconButton } from '@/components/ui/EcotoneIconButton'
 
 const CAROUSEL_MAX = 8
 
@@ -49,7 +51,13 @@ function MediaFrame({
   )
 }
 
-function MediaCarousel({ images }: { images: ExperienceDetailImage[] }) {
+export function MediaCarousel({
+  images,
+  controls = 'production',
+}: {
+  images: ExperienceDetailImage[]
+  controls?: 'production' | 'ds'
+}) {
   const slides = images.slice(0, CAROUSEL_MAX)
   const count = slides.length
   const [index, setIndex] = useState(0)
@@ -165,22 +173,43 @@ function MediaCarousel({ images }: { images: ExperienceDetailImage[] }) {
 
       {multi ? (
         <>
-          <button
-            type="button"
-            className="xed-media-carousel-nav xed-media-carousel-nav--prev"
-            onClick={goPrev}
-            aria-label="Previous image"
-          >
-            <span aria-hidden="true">‹</span>
-          </button>
-          <button
-            type="button"
-            className="xed-media-carousel-nav xed-media-carousel-nav--next"
-            onClick={goNext}
-            aria-label="Next image"
-          >
-            <span aria-hidden="true">›</span>
-          </button>
+          {controls === 'ds' ? (
+            <>
+              <EcotoneIconButton
+                className="ds-media-carousel-nav ds-media-carousel-nav--prev"
+                surface="clear-dark"
+                onClick={goPrev}
+                aria-label="Previous image"
+                icon={<IconChevronLeftWhite />}
+              />
+              <EcotoneIconButton
+                className="ds-media-carousel-nav ds-media-carousel-nav--next"
+                surface="clear-dark"
+                onClick={goNext}
+                aria-label="Next image"
+                icon={<IconChevronRightWhite />}
+              />
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="xed-media-carousel-nav xed-media-carousel-nav--prev"
+                onClick={goPrev}
+                aria-label="Previous image"
+              >
+                <span aria-hidden="true">‹</span>
+              </button>
+              <button
+                type="button"
+                className="xed-media-carousel-nav xed-media-carousel-nav--next"
+                onClick={goNext}
+                aria-label="Next image"
+              >
+                <span aria-hidden="true">›</span>
+              </button>
+            </>
+          )}
 
           <div className="xed-media-carousel-meta" aria-live="polite">
             <div className="xed-media-carousel-dots" role="tablist" aria-label="Choose image">

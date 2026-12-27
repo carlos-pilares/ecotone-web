@@ -166,6 +166,32 @@ html:has(.ds-preview-canvas)::-webkit-scrollbar {
   border: 1px solid var(--border-line);
 }
 
+.ds-preview__surface {
+  display: inline-flex;
+  padding: 12px;
+}
+
+.ds-preview__surface--inverse {
+  background: var(--surface-inverse);
+}
+
+.ds-preview__surface--cream {
+  background: var(--surface-cream);
+}
+
+.ds-preview__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(420px, 100%);
+}
+
+.ds-preview__partner-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
 .ds-preview__modal-open {
   position: relative;
   width: 100%;

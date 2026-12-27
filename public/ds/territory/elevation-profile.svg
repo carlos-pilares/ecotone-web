@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1200" height="300" viewBox="0 0 1200 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Illustrative elevation profile &#194;&#183; not measured" clip-path="url(#clip0_0_23)">
+<path id="Vector" d="M0 300V105L120 24L230 105L315 54L430 158L550 180L640 210L760 224L900 248L1200 253V300H0Z" fill="#C7C8A7"/>
+<path id="Vector_2" d="M0 300V155L120 100L230 160L315 140L430 195L550 211L640 237L760 246L900 263L1200 267V300H0Z" fill="#879D7A"/>
+<path id="Vector_3" d="M0 300V220L120 196L230 221L315 205L430 241L550 245L640 267L760 273L900 281L1200 282V300H0Z" fill="#526F52"/>
+<g id="Vector_4">
+<path d="M0 300H1200Z" fill="black"/>
+<path d="M0 300H1200" stroke-width="2" stroke="#526F52"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_23">
+<rect width="1200" height="300" fill="white"/>
+</clipPath>
+</defs>
+</svg>

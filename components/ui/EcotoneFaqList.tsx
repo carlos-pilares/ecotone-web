@@ -9,6 +9,7 @@ export type EcotoneFaqItem = {
 export type EcotoneFaqListProps = {
   items: EcotoneFaqItem[]
   className?: string
+  defaultOpenIndex?: number
 }
 
 function FaqChevron() {
@@ -25,22 +26,24 @@ function FaqChevron() {
   )
 }
 
-export function EcotoneFaqList({ items, className }: EcotoneFaqListProps) {
+export function EcotoneFaqList({ items, className, defaultOpenIndex }: EcotoneFaqListProps) {
   return (
     <div className={['ec-faq-list', className].filter(Boolean).join(' ')}>
       {items.map((item, index) => {
         const id = item.id?.trim() || `faq-${index}`
         return (
-          <details className="ec-faq-row" id={id} key={id}>
-            <summary className="ec-faq-row__summary">
-              <span className="ec-faq-row__question">{item.question}</span>
-              <span className="ec-faq-row__icon">
-                <FaqChevron />
-              </span>
-            </summary>
-            <p className="ec-faq-row__answer">{item.answer}</p>
+          <div className="ec-faq-item" key={id}>
+            <details className="ec-faq-row" id={id} open={defaultOpenIndex === index ? true : undefined}>
+              <summary className="ec-faq-row__summary">
+                <span className="ec-faq-row__question">{item.question}</span>
+                <span className="ec-faq-row__icon">
+                  <FaqChevron />
+                </span>
+              </summary>
+              <p className="ec-faq-row__answer">{item.answer}</p>
+            </details>
             <div className="ec-faq-row__divider" />
-          </details>
+          </div>
         )
       })}
     </div>

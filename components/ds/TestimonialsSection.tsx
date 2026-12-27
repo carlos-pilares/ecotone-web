@@ -23,6 +23,7 @@ export function TestimonialsSection({
 }) {
   const [active, setActive] = useState(0)
   const featured = quotes[active] ?? quotes[0]
+  const ratingSurface = surface === 'dark' ? 'dark' : 'light'
 
   return (
     <section className={`ds-testimonials ds-testimonials--${surface}`}>
@@ -32,11 +33,19 @@ export function TestimonialsSection({
           headline="Reviews"
           surface={surface === 'dark' ? 'dark' : 'cream'}
         />
-        <div className="ds-testimonials__aggregate">
+        <div className="ds-rating-group">
           <p className="ds-testimonials__score">{aggregateRating}</p>
-          <EcotoneRating surface={surface === 'dark' ? 'dark' : 'light'} />
-          <p>Guest rating</p>
-          <p className="ds-testimonials__trustpilot">Trustpilot logo pending</p>
+          <EcotoneRating surface={ratingSurface} />
+          <p className="ds-rating-group__label">Guest rating</p>
+          <span className="ds-testimonials__trustpilot">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={surface === 'dark' ? '/ds/brand/trustpilot-on-dark.png' : '/ds/brand/trustpilot-dark.png'}
+              alt="Trustpilot"
+              width={100}
+              height={24}
+            />
+          </span>
         </div>
       </div>
       <div className="ds-testimonials__featured">
@@ -46,7 +55,7 @@ export function TestimonialsSection({
           count={quotes.length}
           active={active}
           onChange={setActive}
-          surface={surface === 'dark' ? 'dark' : 'light'}
+          surface={ratingSurface}
         />
       </div>
       <CardRail label="Guest reviews" gap="reviews" tone={surface === 'dark' ? 'clear-dark' : 'on-cream'}>

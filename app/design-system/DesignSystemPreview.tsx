@@ -1,28 +1,90 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
+import { AboutBCorp } from '@/components/ds/AboutBCorp'
+import { AboutImpact } from '@/components/ds/AboutImpact'
+import { AboutPrinciples } from '@/components/ds/AboutPrinciples'
+import { AboutTeam } from '@/components/ds/AboutTeam'
+import { AccordionGroup } from '@/components/ds/AccordionGroup'
+import { ArtDirectedImage } from '@/components/ds/ArtDirectedImage'
+import { ArticleCard } from '@/components/ds/ArticleCard'
+import { ArticleHero } from '@/components/ds/ArticleHero'
+import { ArticleModule, type ArticleModuleKind } from '@/components/ds/ArticleModule'
+import { BeforeYouGo } from '@/components/ds/BeforeYouGo'
+import { BookingConversion } from '@/components/ds/BookingConversion'
 import { BookingSummaryCard } from '@/components/ds/BookingSummaryCard'
-import { CardRail } from '@/components/ds/CardRail'
+import { ConnectWithUs } from '@/components/ds/ConnectWithUs'
+import { ConversionBanner } from '@/components/ds/ConversionBanner'
+import { Divider } from '@/components/ds/Divider'
+import { EnquirySummary } from '@/components/ds/EnquirySummary'
+import { ExperienceAccommodation } from '@/components/ds/ExperienceAccommodation'
+import { ExperienceCommercialHero } from '@/components/ds/ExperienceCommercialHero'
+import { ExperienceFAQ } from '@/components/ds/ExperienceFAQ'
+import { ExperienceInclusions } from '@/components/ds/ExperienceInclusions'
+import { ExperienceNav } from '@/components/ds/ExperienceNav'
+import { ExperienceTerms } from '@/components/ds/ExperienceTerms'
+import { ExploreTerritory } from '@/components/ds/ExploreTerritory'
+import { EXPERIENCE_FEATURE_STRIP, FeatureStrip, LODGE_FEATURE_STRIP } from '@/components/ds/FeatureStrip'
+import { Glass } from '@/components/ds/Glass'
+import { InclusionComparison } from '@/components/ds/InclusionComparison'
+import { InternationalPhoneField } from '@/components/ds/InternationalPhoneField'
+import { JourneyCard } from '@/components/ds/JourneyCard'
+import { LeadCapture, type LeadCaptureContext } from '@/components/ds/LeadCapture'
+import { LeadConfirmation, type LeadConfirmationContext } from '@/components/ds/LeadConfirmation'
+import { LearningOutcomes } from '@/components/ds/LearningOutcomes'
+import { LodgeAccommodation } from '@/components/ds/LodgeAccommodation'
+import { LodgeFacilities } from '@/components/ds/LodgeFacilities'
+import { LodgeFAQ } from '@/components/ds/LodgeFAQ'
+import { LodgeInclusions } from '@/components/ds/LodgeInclusions'
+import { LodgeJourneyCard } from '@/components/ds/LodgeJourneyCard'
+import { LodgeLocation } from '@/components/ds/LodgeLocation'
+import { LodgeScience } from '@/components/ds/LodgeScience'
+import { MediaRail } from '@/components/ds/MediaRail'
+import { OvernightStay } from '@/components/ds/OvernightStay'
+import { PartnerLogo } from '@/components/ds/PartnerLogo'
+import { ProgrammeAccess } from '@/components/ds/ProgrammeAccess'
+import { ProgrammeDepartures } from '@/components/ds/ProgrammeDepartures'
+import { ProgrammeDetail } from '@/components/ds/ProgrammeDetail'
+import { ProgrammeOverview } from '@/components/ds/ProgrammeOverview'
+import { ResearchEvidenceCard } from '@/components/ds/ResearchEvidenceCard'
+import { ResearchProjects } from '@/components/ds/ResearchProjects'
+import { SegmentOption } from '@/components/ds/SegmentOption'
+import { SuccessIndicator } from '@/components/ds/SuccessIndicator'
+import { TravellerGuide } from '@/components/ds/TravellerGuide'
+import { DotPagination } from '@/components/ds/DotPagination'
 import { EcotoneBadge } from '@/components/ds/EcotoneBadge'
 import { EcotoneRating } from '@/components/ds/EcotoneRating'
 import { EcotoneStat } from '@/components/ds/EcotoneStat'
 import { EcotoneTextLink } from '@/components/ds/EcotoneTextLink'
 import { EditorialSplit } from '@/components/ds/EditorialSplit'
 import { ExperienceCollection } from '@/components/ds/ExperienceCollection'
+import { FeatureItem } from '@/components/ds/FeatureItem'
 import { GlobalFooter } from '@/components/ds/GlobalFooter'
+import { HighlightGroup } from '@/components/ds/HighlightGroup'
 import { ImmersiveVideo } from '@/components/ds/ImmersiveVideo'
 import { InteractiveCard } from '@/components/ds/InteractiveCard'
+import { LatestFromEcotone } from '@/components/ds/LatestFromEcotone'
 import { PartnersSection } from '@/components/ds/PartnersSection'
+import { PartnerLogoArtwork } from '@/components/ds/PartnerLogoArtwork'
 import { MetricStrip } from '@/components/ds/MetricStrip'
 import { PublicationCard } from '@/components/ds/PublicationCard'
 import { DESIGN_SYSTEM_REGISTRY } from '@/components/ds/registry'
 import { ReviewCard } from '@/components/ds/ReviewCard'
+import { ScrollCue } from '@/components/ds/ScrollCue'
 import { SectionOpening } from '@/components/ds/SectionOpening'
 import { SiteChrome } from '@/components/ds/SiteChrome'
+import { TechnologyCollection } from '@/components/ds/TechnologyCollection'
 import { TestimonialsSection } from '@/components/ds/TestimonialsSection'
+import { WhyEcotone } from '@/components/ds/WhyEcotone'
 import { ExperienceCard } from '@/components/experience/ExperienceCard'
 import { EcotoneButton } from '@/components/ui/EcotoneButton'
+import { EcotoneCheckbox } from '@/components/ui/EcotoneCheckbox'
+import { EcotoneExperienceContext } from '@/components/ui/EcotoneExperienceContext'
+import { EcotoneFaqList } from '@/components/ui/EcotoneFaqList'
+import { EcotoneMarketingConsent } from '@/components/ui/EcotoneMarketingConsent'
+import { EcotoneSelectField } from '@/components/ui/EcotoneSelectField'
+import { EcotoneTextField } from '@/components/ui/EcotoneTextField'
 import { IconPlus } from '@/components/ds/icons'
 import { EcotoneIconButton } from '@/components/ui/EcotoneIconButton'
 import {
@@ -35,6 +97,8 @@ import {
   DS_REVIEWS,
   DS_TECH,
 } from '@/lib/ds/fixtures'
+import { MARKETING_CONSENT_VERSION, type MarketingConsentSelection } from '@/lib/marketingConsent'
+import type { PhoneFormValue } from '@/lib/phone/normalize'
 import { DS_ROUTES } from '@/lib/ds/routes'
 
 const TOKENS = [
@@ -52,6 +116,8 @@ const TOKENS = [
   ['glass/dark', 'var(--glass-dark)'],
 ]
 
+const HIGHLIGHTS = ['3 Routes', '~10 Experiences', 'Max 8 per group', 'All inclusive']
+
 function Specimen({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="ds-preview__specimen">
@@ -61,8 +127,68 @@ function Specimen({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+function FormsPreview() {
+  const [checked, setChecked] = useState(false)
+  const [consent, setConsent] = useState<MarketingConsentSelection | null>(null)
+  const [route, setRoute] = useState('')
+
+  return (
+    <div className="ds-preview__form">
+      <EcotoneTextField id="ds-name" label="Full name" placeholder="Enter value" />
+      <EcotoneSelectField id="ds-route" label="Route" value={route} onChange={(event) => setRoute(event.target.value)}>
+        <option value="camanti">Camanti</option>
+        <option value="manu">Manu</option>
+      </EcotoneSelectField>
+      <EcotoneCheckbox label="I agree to the booking terms" checked={checked} onClick={() => setChecked((value) => !value)} />
+      <EcotoneExperienceContext title="Manu Gradient Expedition" meta="4 days · 3 nights · Manu" />
+      <EcotoneMarketingConsent value={consent} onChange={setConsent} version={MARKETING_CONSENT_VERSION} />
+    </div>
+  )
+}
+
+function DotsPreview({ surface }: { surface: 'light' | 'dark' }) {
+  const [active, setActive] = useState(0)
+  return <DotPagination count={3} active={active} onChange={setActive} surface={surface} />
+}
+
+function PhonePreview() {
+  const [phone, setPhone] = useState<PhoneFormValue>({ countryId: '', customCode: '', phone: '' })
+  return <InternationalPhoneField value={phone} onChange={setPhone} />
+}
+
+function SegmentPreview() {
+  const [selected, setSelected] = useState('4 weeks')
+  return (
+    <div className="ds-preview__row">
+      {['2 weeks', '4 weeks', '6 weeks'].map((label) => (
+        <SegmentOption key={label} label={label} selected={selected === label} onClick={() => setSelected(label)} />
+      ))}
+    </div>
+  )
+}
+
+const ARTICLE_MODULE_KINDS: ArticleModuleKind[] = [
+  'rich-text',
+  'image-landscape',
+  'image-portrait',
+  'video',
+  'gallery',
+  'pull-quote',
+  'data-highlight',
+  'table',
+  'references',
+  'related-experience',
+  'related-lodge',
+  'editorial-split',
+  'conversion-banner',
+]
+
+const LEAD_CONTEXTS: LeadCaptureContext[] = ['experience', 'personalised', 'conservation', 'campaign']
+const CONFIRM_CONTEXTS: LeadConfirmationContext[] = ['experience', 'personalised', 'conservation', 'campaign']
+
 export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobile' }) {
   const isMobile = viewport === 'mobile'
+  const herpiro = DS_PARTNERS[0]
 
   return (
     <div className="ds-preview-canvas">
@@ -123,17 +249,31 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
 
       <section className="ds-preview__section" id="icon-buttons">
         <h2>IconButton</h2>
+        <p>The reusable control is a 44×44 target with a 36px circle. Dark specimens sit on a preview surface only.</p>
         <div className="ds-preview__row">
           <Specimen label="Light">
             <EcotoneIconButton surface="light" aria-label="Add light" icon={<IconPlus tone="light" size={24} />} />
           </Specimen>
           <Specimen label="Dark">
-            <div style={{ background: 'var(--surface-inverse)', padding: 12 }}>
+            <div className="ds-preview__surface ds-preview__surface--inverse">
               <EcotoneIconButton surface="dark" aria-label="Add dark" icon={<IconPlus size={24} />} />
             </div>
           </Specimen>
           <Specimen label="Accent">
             <EcotoneIconButton surface="accent" aria-label="Add accent" icon={<IconPlus tone="light" size={24} />} />
+          </Specimen>
+          <Specimen label="Clear">
+            <EcotoneIconButton surface="clear" aria-label="Add clear" icon={<IconPlus size={24} />} />
+          </Specimen>
+          <Specimen label="Clear dark">
+            <div className="ds-preview__surface ds-preview__surface--inverse">
+              <EcotoneIconButton surface="clear-dark" aria-label="Add clear dark" icon={<IconPlus tone="light" size={24} />} />
+            </div>
+          </Specimen>
+          <Specimen label="On cream">
+            <div className="ds-preview__surface ds-preview__surface--cream">
+              <EcotoneIconButton surface="on-cream" aria-label="Add on cream" icon={<IconPlus size={24} />} />
+            </div>
           </Specimen>
           <Specimen label="Disabled">
             <EcotoneIconButton surface="light" aria-label="Disabled" icon={<IconPlus tone="light" size={24} />} disabled />
@@ -153,7 +293,7 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
             </div>
           </Specimen>
           <Specimen label="Cream / Commercial and contextual">
-            <div className="ds-preview__row" style={{ background: 'var(--surface-cream)', padding: 12 }}>
+            <div className="ds-preview__row ds-preview__surface ds-preview__surface--cream">
               <EcotoneTextLink href={DS_ROUTES.about} surface="cream">
                 Learn more
               </EcotoneTextLink>
@@ -163,7 +303,7 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
             </div>
           </Specimen>
           <Specimen label="Dark / Commercial and contextual">
-            <div className="ds-preview__row" style={{ background: 'var(--surface-inverse)', padding: 12 }}>
+            <div className="ds-preview__row ds-preview__surface ds-preview__surface--inverse">
               <EcotoneTextLink href={DS_ROUTES.about} surface="dark">
                 Learn more
               </EcotoneTextLink>
@@ -172,6 +312,134 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
               </EcotoneTextLink>
             </div>
           </Specimen>
+        </div>
+      </section>
+
+      <section className="ds-preview__section" id="primitives">
+        <h2>Divider, HighlightGroup, ScrollCue, DotPagination, ArtDirectedImage</h2>
+        <div className="ds-preview__stack">
+          <Specimen label="Divider / Light">
+            <div style={{ width: 320 }}>
+              <Divider />
+            </div>
+          </Specimen>
+          <Specimen label="Divider / Dark">
+            <div className="ds-preview__surface ds-preview__surface--inverse" style={{ width: 320 }}>
+              <Divider surface="dark" />
+            </div>
+          </Specimen>
+          <Specimen label="HighlightGroup / Light">
+            <HighlightGroup items={HIGHLIGHTS} />
+          </Specimen>
+          <Specimen label="HighlightGroup / Dark">
+            <div className="ds-preview__surface ds-preview__surface--inverse">
+              <HighlightGroup tone="dark" items={HIGHLIGHTS} />
+            </div>
+          </Specimen>
+          <div className="ds-preview__row">
+            <Specimen label="ScrollCue / Light / Start">
+              <ScrollCue />
+            </Specimen>
+            <Specimen label="ScrollCue / Light / End">
+              <ScrollCue motion="end" />
+            </Specimen>
+            <Specimen label="ScrollCue / Light / Reduced">
+              <ScrollCue motion="reduced" />
+            </Specimen>
+            <Specimen label="ScrollCue / Dark / Start">
+              <div className="ds-preview__surface ds-preview__surface--inverse">
+                <ScrollCue tone="dark" />
+              </div>
+            </Specimen>
+            <Specimen label="ScrollCue / Dark / End">
+              <div className="ds-preview__surface ds-preview__surface--inverse">
+                <ScrollCue tone="dark" motion="end" />
+              </div>
+            </Specimen>
+            <Specimen label="ScrollCue / Dark / Reduced">
+              <div className="ds-preview__surface ds-preview__surface--inverse">
+                <ScrollCue tone="dark" motion="reduced" />
+              </div>
+            </Specimen>
+          </div>
+          <div className="ds-preview__row">
+            <Specimen label="DotPagination / Light">
+              <DotsPreview surface="light" />
+            </Specimen>
+            <Specimen label="DotPagination / Dark">
+              <div className="ds-preview__surface ds-preview__surface--inverse">
+                <DotsPreview surface="dark" />
+              </div>
+            </Specimen>
+          </div>
+          <div className="ds-preview__row">
+            <Specimen label="ArtDirectedImage / 5:4">
+              <ArtDirectedImage src={DS_MEDIA.editorial} alt="Lodge overlooking the forest" ratio="5:4" />
+            </Specimen>
+            <Specimen label="ArtDirectedImage / 4:3">
+              <ArtDirectedImage src={DS_MEDIA.editorial} alt="Lodge overlooking the forest" ratio="4:3" />
+            </Specimen>
+          </div>
+        </div>
+      </section>
+
+      <section className="ds-preview__section" id="feature-item">
+        <h2>FeatureItem</h2>
+        <div className="ds-preview__stack">
+          <div className="ds-preview__row">
+            <Specimen label="Grid / Icon / Light">
+              <FeatureItem title="Feature title" body="Short supporting description for this feature." />
+            </Specimen>
+            <Specimen label="Grid / Icon / Dark">
+              <div className="ds-preview__surface ds-preview__surface--inverse">
+                <FeatureItem title="Feature title" body="Short supporting description for this feature." surface="dark" />
+              </div>
+            </Specimen>
+            <Specimen label="Grid / Number / Light">
+              <FeatureItem layout="grid" leading="number" title="Feature title" body="Short supporting description for this feature." />
+            </Specimen>
+            <Specimen label="Grid / Number / Dark">
+              <div className="ds-preview__surface ds-preview__surface--inverse">
+                <FeatureItem layout="grid" leading="number" surface="dark" title="Feature title" body="Short supporting description for this feature." />
+              </div>
+            </Specimen>
+            <Specimen label="Grid / None / Light">
+              <FeatureItem layout="grid" leading="none" title="Feature title" body="Short supporting description for this feature." />
+            </Specimen>
+            <Specimen label="Grid / None / Dark">
+              <div className="ds-preview__surface ds-preview__surface--inverse">
+                <FeatureItem layout="grid" leading="none" surface="dark" title="Feature title" body="Short supporting description for this feature." />
+              </div>
+            </Specimen>
+            <Specimen label="List / Icon / Light">
+              <FeatureItem layout="list" title="Feature title" body="Short supporting description for this feature." />
+            </Specimen>
+            <Specimen label="List / Icon / Dark">
+              <div className="ds-preview__surface ds-preview__surface--inverse">
+                <FeatureItem layout="list" surface="dark" title="Feature title" body="Short supporting description for this feature." />
+              </div>
+            </Specimen>
+            <Specimen label="List / Number / Light">
+              <FeatureItem layout="list" leading="number" title="Feature title" body="Short supporting description for this feature." />
+            </Specimen>
+            <Specimen label="List / None / Light">
+              <FeatureItem layout="list" leading="none" title="Feature title" body="Short supporting description for this feature." />
+            </Specimen>
+            <Specimen label="Step / Icon / Light">
+              <FeatureItem layout="step" title="Feature title" body="Short supporting description for this feature." />
+            </Specimen>
+            <Specimen label="Step / Icon / Dark">
+              <div className="ds-preview__surface ds-preview__surface--inverse">
+                <FeatureItem layout="step" surface="dark" title="Feature title" body="Short supporting description for this feature." />
+              </div>
+            </Specimen>
+            <Specimen label="Step / Number / Light">
+              <FeatureItem layout="step" leading="number" title="Feature title" body="Short supporting description for this feature." />
+            </Specimen>
+            <Specimen label="Step / None / Light">
+              <FeatureItem layout="step" leading="none" title="Feature title" body="Short supporting description for this feature." />
+            </Specimen>
+          </div>
         </div>
       </section>
 
@@ -198,13 +466,8 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
 
       <section className="ds-preview__section" id="experience-card">
         <h2>ExperienceCard</h2>
-        <p>Listing remains the production default. Editorial and rail follow the Design System.</p>
+        <p>Editorial and rail follow the Design System. The production listing variant stays on current listing pages.</p>
         <div className="ds-preview__row">
-          <Specimen label="Listing">
-            <div style={{ width: 280 }}>
-              <ExperienceCard card={DS_EXPERIENCE_CARDS[0]} />
-            </div>
-          </Specimen>
           <Specimen label="Editorial / Default">
             <ExperienceCard card={DS_EXPERIENCE_CARDS[1]} layout="editorial" />
           </Specimen>
@@ -236,10 +499,33 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
             <InteractiveCard
               layout="photo"
               action="none"
+              surface="cream"
               title={DS_TECH[0].title}
               description={DS_TECH[0].description}
               imageUrl={DS_TECH[0].imageUrl}
               imageAlt={DS_TECH[0].imageAlt}
+            />
+          </Specimen>
+          <Specimen label="Interactive / Photo / Dark">
+            <InteractiveCard
+              layout="photo"
+              action="none"
+              surface="dark"
+              title="Conservation in action"
+              description="Discover the research behind our field programmes."
+              imageUrl={DS_MEDIA.conservation}
+              imageAlt="Field team in the forest"
+            />
+          </Specimen>
+          <Specimen label="Interactive / Editorial / Dark">
+            <InteractiveCard
+              layout="editorial"
+              action="reveal"
+              surface="dark"
+              eyebrow="SOQTAPATA · SCIENCE & DATA"
+              title="Discover the research behind your stay."
+              description="Explore Soqtapata’s research projects, biodiversity monitoring and conservation work."
+              modalActionHref={DS_ROUTES.lodges.soqtapata}
             />
           </Specimen>
           <Specimen label="Interactive / Editorial / Reveal closed">
@@ -291,9 +577,43 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
         </div>
       </section>
 
+      <section className="ds-preview__section" id="partners-artwork">
+        <h2>PartnerLogoArtwork</h2>
+        <p>Default is desaturated. Hover and touch restore original colour. Mobile uses the original full-colour treatment.</p>
+        <div className="ds-preview__partner-states">
+          <Specimen label="Default">
+            <PartnerLogoArtwork partner={herpiro} />
+          </Specimen>
+          <Specimen label="Hover">
+            <PartnerLogoArtwork partner={herpiro} state="hover" />
+          </Specimen>
+          <Specimen label="Touch">
+            <PartnerLogoArtwork partner={herpiro} state="touch" />
+          </Specimen>
+        </div>
+      </section>
+
+      <section className="ds-preview__section" id="forms">
+        <h2>Forms and FAQ</h2>
+        <p>Existing form and FAQ components are reused. No third accordion is introduced.</p>
+        <div className="ds-preview__stack">
+          <Specimen label="TextField, SelectField, Checkbox, ExperienceContext, MarketingConsent">
+            <FormsPreview />
+          </Specimen>
+          <Specimen label="FAQ">
+            <EcotoneFaqList
+              items={[
+                { question: 'What is included?', answer: 'Guides, meals and conservation contributions for the selected experience.' },
+                { question: 'How large are the groups?', answer: 'Groups stay small, with a maximum of eight guests.' },
+              ]}
+            />
+          </Specimen>
+        </div>
+      </section>
+
       <section className="ds-preview__section ds-preview__section--bleed" id="header">
         <h2>Header, GlobalMenu and Footer</h2>
-        <p>Closed and open states stay visible. Legacy production chrome is unchanged.</p>
+        <p>Header and GlobalMenu remain pending a separate Figma review. Footer stays available for comparison.</p>
         <div className="ds-preview__stack">
           <Specimen label="Header / Solid / Closed">
             <SiteChrome tone="solid" breakpoint={viewport} contained />
@@ -396,7 +716,7 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
       </section>
 
       <section className="ds-preview__section ds-preview__section--bleed" id="collections">
-        <h2>Experience Collection, Technology, Latest, Partners, Testimonials</h2>
+        <h2>Experience Collection, Technology, Why Ecotone, Latest, Booking, Partners, Testimonials</h2>
         <ExperienceCollection
           groups={[
             {
@@ -413,30 +733,291 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
             },
           ]}
         />
-        <div className="ds-technology">
-          <CardRail label="Technology" bleed gap="technology" tone="clear-dark">
-            {DS_TECH.map((item) => (
-              <InteractiveCard
-                key={item.title}
-                layout="photo"
-                action="none"
-                surface="dark"
-                title={item.title}
-                description={item.description}
-                imageUrl={item.imageUrl}
-                imageAlt={item.imageAlt}
-              />
-            ))}
-          </CardRail>
-        </div>
-        <CardRail label="Latest from Ecotone" bleed gap="publication">
-          {DS_ARTICLES.map((article) => (
-            <PublicationCard key={article.title} {...article} />
-          ))}
-        </CardRail>
+        <TechnologyCollection cards={DS_TECH} />
+        <WhyEcotone />
+        <LatestFromEcotone articles={DS_ARTICLES} />
+        <BookingConversion imageUrl={DS_MEDIA.panorama} />
         <PartnersSection partners={DS_PARTNERS} />
         <TestimonialsSection reviews={DS_REVIEWS} quotes={DS_FEATURED_QUOTES} />
         <TestimonialsSection surface="dark" reviews={DS_REVIEWS} quotes={DS_FEATURED_QUOTES} />
+      </section>
+
+      <section className="ds-preview__section" id="remaining-primitives">
+        <h2>Glass, ExperienceNav, SegmentOption, AccordionGroup, PartnerLogo</h2>
+        <div className="ds-preview__stack">
+          <div className="ds-preview__row">
+            <Specimen label="Glass / Light / Translucent">
+              <div className="ds-preview__surface" style={{ background: '#7d8b72', padding: 24 }}>
+                <Glass tone="light" material="translucent">
+                  <p className="ds-body">Light translucent</p>
+                </Glass>
+              </div>
+            </Specimen>
+            <Specimen label="Glass / Dark / Translucent">
+              <div className="ds-preview__surface" style={{ background: '#3d4a38', padding: 24 }}>
+                <Glass tone="dark" material="translucent">
+                  <p style={{ color: '#fff', margin: 0 }}>All photos</p>
+                </Glass>
+              </div>
+            </Specimen>
+            <Specimen label="Glass / Light / Solid">
+              <Glass tone="light" material="solid">
+                <p className="ds-body">Light solid</p>
+              </Glass>
+            </Specimen>
+            <Specimen label="Glass / Dark / Solid">
+              <div className="ds-preview__surface ds-preview__surface--inverse">
+                <Glass tone="dark" material="solid">
+                  <p style={{ color: '#ece5d5', margin: 0 }}>Dark solid</p>
+                </Glass>
+              </div>
+            </Specimen>
+            <Specimen label="Glass / Light / Navigation">
+              <Glass tone="light" material="navigation">
+                <p className="ds-body">Navigation</p>
+              </Glass>
+            </Specimen>
+          </div>
+          <Specimen label="ExperienceNav / Regular">
+            <ExperienceNav />
+          </Specimen>
+          <Specimen label="ExperienceNav / Solid">
+            <ExperienceNav material="solid" />
+          </Specimen>
+          <Specimen label="ExperienceNav / Mobile expanded">
+            <ExperienceNav defaultExpanded />
+          </Specimen>
+          <Specimen label="SegmentOption">
+            <SegmentPreview />
+          </Specimen>
+          <Specimen label="AccordionGroup">
+            <AccordionGroup
+              items={[
+                { question: 'Are wildlife sightings guaranteed?', answer: 'No. Sightings are never guaranteed.' },
+                { question: 'What is included in the experience?', answer: 'Guides, meals and conservation contributions.' },
+              ]}
+            />
+          </Specimen>
+          <div className="ds-preview__row">
+            <Specimen label="PartnerLogo / Placeholder">
+              <PartnerLogo />
+            </Specimen>
+            <Specimen label="PartnerLogo / Artwork">
+              <PartnerLogo partner={herpiro} />
+            </Specimen>
+          </div>
+        </div>
+      </section>
+
+      <section className="ds-preview__section" id="remaining-cards">
+        <h2>ResearchEvidenceCard, JourneyCard, LodgeJourneyCard, OvernightStay, ArticleCard</h2>
+        <div className="ds-preview__row">
+          <Specimen label="Evidence / Metric / Wide">
+            <ResearchEvidenceCard />
+          </Specimen>
+          <Specimen label="Evidence / Metric / Standard">
+            <ResearchEvidenceCard size="standard" />
+          </Specimen>
+          <Specimen label="Evidence / Research / Wide">
+            <ResearchEvidenceCard kind="research" size="wide" title="Wildlife monitoring & tracking" body="Camera traps and bioacoustic monitoring." />
+          </Specimen>
+          <Specimen label="JourneyCard / Extended">
+            <JourneyCard
+              imageUrl="/ds/journey/conservation.jpg"
+              imageAlt="Field research"
+              title="Conservation in action"
+              description="Discover the research behind our field programmes."
+              actionLabel="Explore day"
+            />
+          </Specimen>
+          <Specimen label="JourneyCard / Compact">
+            <JourneyCard
+              density="compact"
+              imageUrl="/ds/journey/conservation.jpg"
+              imageAlt="Field research"
+              title="Conservation in action"
+              description="Discover the research behind our field programmes."
+              actionLabel="Explore day"
+            />
+          </Specimen>
+          <Specimen label="LodgeJourneyCard / Single">
+            <LodgeJourneyCard href={DS_ROUTES.lodges.soqtapata} />
+          </Specimen>
+          <Specimen label="LodgeJourneyCard / Text first">
+            <LodgeJourneyCard href={DS_ROUTES.lodges.soqtapata} layout="text-first" />
+          </Specimen>
+          <Specimen label="OvernightStay">
+            <OvernightStay />
+          </Specimen>
+          <Specimen label="ArticleCard">
+            <ArticleCard
+              href={DS_ROUTES.journal}
+              metadata="Conservation · 5 min read"
+              title="Travel, Explore & Learn: Discover regenerative ecotourism in Peru with Ecotone"
+              imageUrl="/ds/article/cover.jpg"
+              imageAlt="River at dusk"
+            />
+          </Specimen>
+        </div>
+      </section>
+
+      <section className="ds-preview__section ds-preview__section--bleed" id="remaining-patterns">
+        <h2>Feature strips, MediaRail, ArticleHero, ConversionBanner, InclusionComparison</h2>
+        <Specimen label="ExperienceFeatureStrip">
+          <FeatureStrip items={EXPERIENCE_FEATURE_STRIP} />
+        </Specimen>
+        <Specimen label="LodgeFeatureStrip">
+          <FeatureStrip items={LODGE_FEATURE_STRIP} />
+        </Specimen>
+        <Specimen label="MediaRail">
+          <MediaRail
+            items={[
+              { title: 'Wildlife monitoring.', body: 'Camera traps and field surveys.', imageUrl: '/ds/journey/conservation.jpg', imageAlt: 'Field team' },
+              { title: 'Forest restoration.', body: 'Nursery work and habitat recovery.', imageUrl: '/ds/experience/forest.jpg', imageAlt: 'Forest' },
+            ]}
+          />
+        </Specimen>
+        <Specimen label="ArticleHero">
+          <ArticleHero />
+        </Specimen>
+        <div className="ds-preview__stack" style={{ padding: 24 }}>
+          <Specimen label="ConversionBanner">
+            <ConversionBanner />
+          </Specimen>
+          <Specimen label="InclusionComparison / Conservation / Compact">
+            <InclusionComparison compact containedModal />
+          </Specimen>
+          <Specimen label="InclusionComparison / Experience / Compact">
+            <InclusionComparison
+              compact
+              containedModal
+              included={[
+                { title: 'Private transport', body: 'From and to Cusco.' },
+                { title: 'Accommodation', body: 'Room or private cabins, as described in the programme.' },
+                { title: 'Full board', body: 'All meals, with options for dietary restrictions.' },
+                { title: 'Expert guiding', body: 'Guides prepared to lead groups of up to 8 people.' },
+                { title: 'Activities & equipment', body: 'Lodge activities, rubber boots and entrance fees.' },
+                { title: 'CIDS research station visit' },
+              ]}
+              excluded={[
+                { title: 'Travel insurance (recommended)' },
+                { title: 'Special or technical clothing' },
+                { title: 'Other additional or after-hours transportation' },
+                { title: 'Liquor or other products from our store' },
+                { title: 'Gratuities for the guide and driver' },
+                { title: 'International or domestic flights to Cusco' },
+                { title: 'Personal medication and first-aid items' },
+                { title: 'Laundry services' },
+              ]}
+            />
+          </Specimen>
+        </div>
+      </section>
+
+      <section className="ds-preview__section" id="remaining-forms">
+        <h2>InternationalPhoneField, ConnectWithUs, EnquirySummary, SuccessIndicator</h2>
+        <div className="ds-preview__stack">
+          <Specimen label="InternationalPhoneField">
+            <PhonePreview />
+          </Specimen>
+          <Specimen label="ConnectWithUs">
+            <ConnectWithUs />
+          </Specimen>
+          <Specimen label="EnquirySummary">
+            <EnquirySummary />
+          </Specimen>
+          <Specimen label="SuccessIndicator">
+            <SuccessIndicator />
+          </Specimen>
+        </div>
+      </section>
+
+      <section className="ds-preview__section" id="article-modules">
+        <h2>ArticleModule</h2>
+        <div className="ds-preview__stack">
+          {ARTICLE_MODULE_KINDS.map((kind) => (
+            <Specimen key={kind} label={`ArticleModule / ${kind}`}>
+              <ArticleModule kind={kind} />
+            </Specimen>
+          ))}
+        </div>
+      </section>
+
+      <section className="ds-preview__section" id="overlays">
+        <h2>LeadCapture, LeadConfirmation, ProgrammeDetail, TravellerGuide</h2>
+        <p>Preview-only fixtures. Forms do not submit leads. Overlay states stay contained for review.</p>
+        <div className="ds-preview__stack">
+          {LEAD_CONTEXTS.map((context) => (
+            <Specimen key={context} label={`LeadCapture / ${context}`}>
+              <div className="ds-preview__dialog-host">
+                <LeadCapture context={context} contained />
+              </div>
+            </Specimen>
+          ))}
+          {CONFIRM_CONTEXTS.map((context) => (
+            <Specimen key={context} label={`LeadConfirmation / ${context}`}>
+              <div className="ds-preview__dialog-host">
+                <LeadConfirmation context={context} contained />
+              </div>
+            </Specimen>
+          ))}
+          <Specimen label="ProgrammeDetail / How it works">
+            <div className="ds-preview__dialog-host">
+              <ProgrammeDetail topic="how-it-works" contained />
+            </div>
+          </Specimen>
+          <Specimen label="ProgrammeDetail / Typical day">
+            <div className="ds-preview__dialog-host">
+              <ProgrammeDetail topic="typical-day" contained />
+            </div>
+          </Specimen>
+          <Specimen label="TravellerGuide / Peru">
+            <div className="ds-preview__dialog-host">
+              <TravellerGuide topic="peru" contained />
+            </div>
+          </Specimen>
+          <Specimen label="TravellerGuide / Packing">
+            <div className="ds-preview__dialog-host">
+              <TravellerGuide topic="packing" contained />
+            </div>
+          </Specimen>
+          <Specimen label="TravellerGuide / Cusco">
+            <div className="ds-preview__dialog-host">
+              <TravellerGuide topic="cusco" contained />
+            </div>
+          </Specimen>
+        </div>
+      </section>
+
+      <section className="ds-preview__section ds-preview__section--bleed" id="page-sections">
+        <h2>Experience, programme, lodge, about and territory sections</h2>
+        <ExperienceCommercialHero />
+        <ExperienceFAQ />
+        <ExperienceInclusions />
+        <ExperienceTerms />
+        <ExperienceAccommodation />
+        <BeforeYouGo contained />
+        <LearningOutcomes />
+        <ProgrammeAccess duration="fixed" contained />
+        <ProgrammeAccess duration="multiple" contained />
+        <ProgrammeOverview contained />
+        <ResearchProjects />
+        <ProgrammeDepartures />
+        <ProgrammeDepartures defaultExpanded />
+        <LodgeAccommodation />
+        <LodgeFacilities />
+        <LodgeFAQ />
+        <LodgeInclusions />
+        <LodgeLocation />
+        <LodgeScience />
+        <AboutBCorp />
+        <AboutImpact />
+        <AboutPrinciples />
+        <AboutTeam />
+        <ExploreTerritory section="territory" />
+        <ExploreTerritory section="corridors" />
+        <ExploreTerritory section="gradient" />
+        <ExploreTerritory section="biodiversity" />
       </section>
 
       <section className="ds-preview__section" id="registry">

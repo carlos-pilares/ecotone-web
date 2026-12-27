@@ -1,0 +1,24 @@
+body:has(.ds-home) {
+  margin: 0;
+}
+
+.ds-home {
+  background: var(--surface-page);
+}
+
+.ds-home-hero {
+  position: relative;
+}
+
+.ds-home-hero .ds-chrome {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 30;
+}
+
+.ds-home-hero .ds-header--on-media {
+  background: transparent;
+  backdrop-filter: none;
+}

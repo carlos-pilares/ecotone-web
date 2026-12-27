@@ -1,6 +1,7 @@
 import './ds.css'
 
 export type PartnerLogoCrop = 'herpiro' | 'protegeme'
+export type PartnerLogoState = 'default' | 'hover' | 'touch'
 
 export type PartnerLogo = {
   name: string
@@ -11,9 +12,15 @@ export type PartnerLogo = {
   flipY?: boolean
 }
 
-export function PartnerLogoArtwork({ partner }: { partner: PartnerLogo }) {
+export function PartnerLogoArtwork({
+  partner,
+  state = 'default',
+}: {
+  partner: PartnerLogo
+  state?: PartnerLogoState
+}) {
   return (
-    <div className="ds-partner-logo">
+    <div className={['ds-partner-logo', state !== 'default' ? `ds-partner-logo--${state}` : ''].filter(Boolean).join(' ')}>
       <div
         className={[
           'ds-partner-logo__artwork',

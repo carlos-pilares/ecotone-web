@@ -2,10 +2,17 @@
 
 import { useEffect, useId, useRef } from 'react'
 
+import { MediaCarousel } from '@/components/experience-detail/ExperienceMedia'
 import { EcotoneButtonLink } from '@/components/ui/EcotoneButton'
 import { EcotoneIconButton } from '@/components/ui/EcotoneIconButton'
 
+import '@/app/experiences/detail-demo/experience-detail.css'
 import './ds.css'
+
+export type EcotoneModalImage = {
+  src: string
+  alt: string
+}
 
 export function EcotoneModal({
   open,
@@ -14,6 +21,7 @@ export function EcotoneModal({
   description,
   imageUrl,
   imageAlt,
+  images,
   actionLabel,
   actionHref,
   contained = false,
@@ -24,6 +32,7 @@ export function EcotoneModal({
   description: string
   imageUrl?: string
   imageAlt?: string
+  images?: EcotoneModalImage[]
   actionLabel?: string
   actionHref?: string
   contained?: boolean
@@ -32,6 +41,12 @@ export function EcotoneModal({
   const descriptionId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const slides =
+    images && images.length > 0
+      ? images
+      : imageUrl
+        ? [{ src: imageUrl, alt: imageAlt ?? '' }]
+        : []
 
   useEffect(() => {
     if (!open) return
@@ -91,10 +106,9 @@ export function EcotoneModal({
         <p id={descriptionId} className="ds-modal__desc">
           {description}
         </p>
-        {imageUrl ? (
+        {slides.length > 0 ? (
           <div className="ds-modal__media">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={imageUrl} alt={imageAlt ?? ''} />
+            <MediaCarousel images={slides} controls="ds" />
           </div>
         ) : null}
         {actionLabel && actionHref ? <EcotoneButtonLink href={actionHref}>{actionLabel}</EcotoneButtonLink> : null}

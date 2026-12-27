@@ -18,13 +18,25 @@ export function SiteChrome({
 }) {
   const [view, setView] = useState<GlobalMenuView>(initialView)
   const [categoryId, setCategoryId] = useState('nature')
+  const [isMobile, setIsMobile] = useState(breakpoint === 'mobile')
 
   useEffect(() => {
     setView(initialView)
   }, [breakpoint, initialView])
 
+  useEffect(() => {
+    if (breakpoint !== 'auto') {
+      setIsMobile(breakpoint === 'mobile')
+      return
+    }
+    const media = window.matchMedia('(max-width: 1023px)')
+    const update = () => setIsMobile(media.matches)
+    update()
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [breakpoint])
+
   const close = useCallback(() => setView('closed'), [])
-  const isMobile = breakpoint === 'mobile'
   const menuOpen = view !== 'closed'
 
   return (

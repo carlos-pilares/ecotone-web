@@ -1,0 +1,2013 @@
+.ds-section .ds-opening {
+  padding: 0 0 32px;
+}
+
+.ds-glass {
+  box-sizing: border-box;
+}
+
+.ds-glass--light.ds-glass--translucent,
+.ds-glass--light.ds-glass--navigation {
+  background: rgb(255 255 255 / 48%);
+  backdrop-filter: blur(8px);
+}
+
+.ds-glass--dark.ds-glass--translucent {
+  background: rgb(26 18 9 / 58%);
+  backdrop-filter: blur(8px);
+}
+
+.ds-glass--light.ds-glass--solid {
+  background: rgb(255 255 255 / 90%);
+  backdrop-filter: blur(20px);
+}
+
+.ds-glass--dark.ds-glass--solid {
+  background: rgb(26 18 9 / 90%);
+  backdrop-filter: blur(20px);
+}
+
+.ds-segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-page);
+  color: var(--text-primary);
+  font: 500 14px/normal var(--f);
+  cursor: pointer;
+}
+
+.ds-segment:hover {
+  background: var(--action-subtle-hover);
+}
+
+.ds-segment:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.ds-segment--selected {
+  border-color: var(--surface-accent);
+  background: var(--surface-accent);
+}
+
+.ds-experience-nav {
+  width: 100%;
+  background: var(--surface-page);
+  border-bottom: 1px solid var(--border-line);
+}
+
+.ds-experience-nav--solid {
+  background: var(--surface-cream);
+}
+
+.ds-experience-nav__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 66px;
+  padding: 0 var(--layout-gutter-desktop);
+}
+
+.ds-experience-nav__desktop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.ds-experience-nav__link {
+  color: var(--text-primary);
+  font: 400 14px/normal var(--f);
+  text-decoration: none;
+}
+
+.ds-experience-nav__link.is-active {
+  font-weight: 700;
+  color: var(--editorial-accent);
+  box-shadow: inset 0 -2px 0 var(--editorial-accent);
+}
+
+.ds-experience-nav__disclosure,
+.ds-experience-nav__mobile-list {
+  display: none;
+}
+
+.ds-accordion-group__action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ds-partner-logo-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  height: 64px;
+  border: 1px dashed var(--border-line);
+  background: var(--surface-muted);
+}
+
+.ds-partner-logo-slot__name {
+  margin: 0;
+  font: 500 13px/normal var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--surface-review-dark);
+  color: var(--surface-cream);
+}
+
+.ds-evidence--wide {
+  width: min(592px, 100%);
+}
+
+.ds-evidence--standard {
+  width: min(389px, 100%);
+}
+
+.ds-evidence__value {
+  margin: 0;
+  font: 700 48px/normal var(--f);
+}
+
+.ds-evidence__title {
+  margin: 0;
+  font: 500 18px/normal var(--f);
+}
+
+.ds-evidence__body {
+  margin: 0;
+  font: 400 15px/1.45 var(--f);
+}
+
+html body .ds-evidence__icon {
+  display: block;
+  width: 36px;
+  height: 36px;
+  max-width: none;
+}
+
+.ds-journey-card-host,
+.ds-journey-card {
+  width: min(588px, 100%);
+}
+
+.ds-journey-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--surface-page);
+}
+
+.ds-journey-card__media {
+  height: 392px;
+}
+
+html body .ds-journey-card__media img,
+html body .ds-lodge-journey__media img,
+html body .ds-article-card__media img,
+html body .ds-article-hero__image,
+html body .ds-article-module--image-landscape img,
+html body .ds-article-module--image-portrait img,
+html body .ds-article-module--gallery > img,
+html body .ds-article-module--video > img,
+html body .ds-article-module--lodge > img,
+html body .ds-media-card__media img,
+html body .ds-overnight__media img,
+html body .ds-experience-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+
+html body .ds-lodge-location__map img,
+html body .ds-lodge-location__arrival img,
+html body .ds-about-principles__intro img,
+html body .ds-programme-detail__photo {
+  display: block;
+  width: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+
+html body .ds-lodge-location__map img {
+  height: 441px;
+}
+
+html body .ds-lodge-location__arrival img {
+  height: 323px;
+}
+
+html body .ds-about-principles__intro img {
+  height: 240px;
+}
+
+html body .ds-programme-detail__photo {
+  height: 226px;
+}
+
+html body .ds-feature-strip img,
+html body .ds-guide-card > img,
+html body .ds-lodge-inclusions img,
+html body .ds-lodge-location .ds-feature-item img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  max-width: none;
+  object-fit: contain;
+}
+
+html body .ds-article-module__play img {
+  display: block;
+  width: 24px;
+  height: 24px;
+  max-width: none;
+}
+
+.ds-journey-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 224px;
+  padding: 24px;
+}
+
+.ds-journey-card__eyebrow,
+.ds-lodge-journey__range,
+.ds-lodge-journey__eco,
+.ds-overnight__label,
+.ds-article-card__meta,
+.ds-experience-hero__kicker,
+.ds-experience-hero__duration {
+  margin: 0;
+  font: 500 12px/normal var(--f);
+  color: var(--editorial-accent);
+}
+
+.ds-journey-card__title,
+.ds-lodge-journey__name,
+.ds-article-card__title {
+  margin: 0;
+  font: 700 24px/normal var(--f);
+}
+
+.ds-journey-card__desc,
+.ds-lodge-journey__desc {
+  margin: 0;
+  font: 400 15px/normal var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-journey-card__action,
+.ds-lodge-journey__action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.ds-journey-card__action-label,
+.ds-lodge-journey__action-label {
+  margin: 0;
+  font: 500 14px/normal var(--f);
+  color: var(--editorial-accent);
+}
+
+.ds-journey-card--compact {
+  width: min(300px, 100%);
+}
+
+.ds-journey-card--compact .ds-journey-card__media {
+  height: 200px;
+}
+
+.ds-lodge-journey {
+  display: flex;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface-muted);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ds-lodge-journey--single {
+  width: min(1200px, 100%);
+}
+
+.ds-lodge-journey--single .ds-lodge-journey__media {
+  width: 400px;
+  height: 248px;
+}
+
+.ds-lodge-journey--text-first {
+  flex-direction: column;
+  width: min(384px, 100%);
+}
+
+.ds-lodge-journey--text-first .ds-lodge-journey__media {
+  position: relative;
+  height: 250px;
+}
+
+.ds-lodge-journey__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+}
+
+.ds-lodge-journey__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--action-contextual-solid);
+}
+
+.ds-overnight {
+  display: flex;
+  gap: 16px;
+  width: min(420px, 100%);
+  min-height: 108px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface-muted);
+}
+
+.ds-overnight__media {
+  width: 112px;
+}
+
+.ds-overnight__copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 16px 16px 0;
+}
+
+.ds-overnight__name {
+  margin: 0;
+  font: 700 18px/normal var(--f);
+}
+
+.ds-article-card {
+  display: flex;
+  flex-direction: column;
+  width: min(384px, 100%);
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--surface-page);
+  color: inherit;
+  text-decoration: none;
+}
+
+.ds-article-card__media {
+  height: 240px;
+}
+
+.ds-article-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+}
+
+.ds-article-hero {
+  position: relative;
+  width: 100%;
+  height: 560px;
+  overflow: hidden;
+}
+
+.ds-article-hero__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(26 18 9 / 10%) 0%, rgb(26 18 9 / 72%) 100%);
+}
+
+.ds-article-hero__copy {
+  position: absolute;
+  right: var(--layout-gutter-desktop);
+  bottom: 48px;
+  left: var(--layout-gutter-desktop);
+  color: #fff;
+}
+
+.ds-article-hero__category {
+  margin: 0 0 12px;
+  font: 500 12px/normal var(--f);
+  letter-spacing: 0.08em;
+}
+
+.ds-article-hero__title {
+  margin: 0 0 12px;
+  font: 700 48px/1.1 var(--f);
+}
+
+.ds-article-hero__meta {
+  margin: 0;
+  font: 400 15px/normal var(--f);
+}
+
+.ds-article-module {
+  width: min(760px, 100%);
+}
+
+.ds-article-module--rich h2,
+.ds-article-module--table h2,
+.ds-article-module--references h2,
+.ds-article-module--lodge h2 {
+  margin: 0 0 12px;
+  font: 700 28px/1.2 var(--f);
+}
+
+.ds-article-module--image-landscape img,
+.ds-article-module--gallery img,
+.ds-article-module--video img,
+.ds-article-module--lodge img {
+  height: 420px;
+  border-radius: 20px;
+}
+
+.ds-article-module--image-portrait img {
+  height: 520px;
+  border-radius: 20px;
+}
+
+.ds-article-module__caption,
+.ds-article-module__note,
+.ds-article-module__kicker {
+  margin: 8px 0 0;
+  font: 400 13px/1.4 var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-article-module--video {
+  position: relative;
+}
+
+.ds-article-module__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(26 18 9 / 72%);
+  transform: translate(-50%, -50%);
+}
+
+.ds-article-module--quote {
+  margin: 0;
+  padding: 32px;
+  border-radius: 20px;
+  background: var(--surface-cream);
+}
+
+.ds-article-module--quote p {
+  margin: 0 0 12px;
+  font: 500 28px/1.3 var(--f);
+}
+
+.ds-article-module__metric {
+  margin: 8px 0;
+  font: 700 48px/normal var(--f);
+}
+
+.ds-article-module table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ds-article-module th,
+.ds-article-module td {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-line);
+  text-align: left;
+}
+
+.ds-media-card {
+  width: 384px;
+}
+
+.ds-media-rail--lodge .ds-media-card {
+  width: 520px;
+}
+
+.ds-media-card__media {
+  height: 256px;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+.ds-media-rail--lodge .ds-media-card__media {
+  height: 384px;
+}
+
+.ds-media-card__caption {
+  margin: 14px 0 0;
+  font: 400 16px/1.55 var(--f);
+}
+
+.ds-feature-strip {
+  padding: 32px var(--layout-gutter-desktop);
+}
+
+.ds-feature-strip--cream {
+  background: var(--surface-cream);
+}
+
+.ds-feature-strip__grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.ds-feature-strip__grid .ds-feature-item {
+  width: 100%;
+}
+
+.ds-feature-strip__rail,
+.ds-feature-strip__progress {
+  display: none;
+}
+
+.ds-conversion-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  box-sizing: border-box;
+  width: min(1200px, 100%);
+  min-height: 148px;
+  padding: 32px;
+  border-radius: 28px;
+  background: var(--surface-inverse);
+  color: var(--surface-cream);
+}
+
+.ds-conversion-banner__eyebrow {
+  margin: 0 0 8px;
+  font: 500 12px/normal var(--f);
+  color: var(--content-emphasis-on-dark);
+}
+
+.ds-conversion-banner__title {
+  margin: 0 0 8px;
+  font: 700 28px/1.2 var(--f);
+}
+
+.ds-conversion-banner__desc {
+  margin: 0;
+  font: 400 15px/1.45 var(--f);
+}
+
+.ds-inclusions {
+  display: grid;
+  grid-template-columns: minmax(0, 700px) minmax(0, 468px);
+  gap: 32px;
+}
+
+.ds-inclusions__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 32px;
+  border-radius: 20px;
+}
+
+.ds-inclusions__panel--included {
+  background: var(--surface-cream);
+}
+
+.ds-inclusions__panel--excluded {
+  background: var(--surface-muted);
+}
+
+.ds-inclusions h2 {
+  margin: 0;
+  font: 700 28px/normal var(--f);
+}
+
+.ds-inclusions ul {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-inclusions li {
+  display: flex;
+  gap: 12px;
+}
+
+.ds-inclusions__title {
+  margin: 0;
+  font: 500 16px/normal var(--f);
+}
+
+.ds-inclusions__body,
+.ds-inclusions__excluded {
+  margin: 4px 0 0;
+  font: 400 14px/1.4 var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-inclusions__more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.ds-connect,
+.ds-enquiry-summary,
+.ds-lead-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ds-connect {
+  box-sizing: border-box;
+  gap: 8px;
+  width: 100%;
+}
+
+.ds-connect__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.ds-enquiry-summary {
+  box-sizing: border-box;
+  gap: 8px;
+  width: 100%;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface-cream);
+}
+
+.ds-lead-confirm {
+  box-sizing: border-box;
+  gap: 12px;
+  width: 100%;
+}
+
+.ds-connect__title {
+  margin: 0;
+  font: 600 20px/normal var(--f);
+}
+
+.ds-enquiry-summary__title {
+  margin: 0;
+  font: 600 18px/normal var(--f);
+}
+
+.ds-connect__lede,
+.ds-connect__copy,
+.ds-enquiry-summary__row p,
+.ds-lead__lede,
+.ds-lead__note,
+.ds-lead-confirm__thanks {
+  margin: 0;
+  font: 400 15px/1.45 var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-connect__lede {
+  font: 400 13px/normal var(--f);
+}
+
+.ds-connect__copy {
+  font: 400 12px/normal var(--f);
+}
+
+.ds-lead-confirm__thanks {
+  font: 400 14px/normal var(--f);
+  text-align: center;
+}
+
+.ds-lead-confirm__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.ds-lead-confirm__actions .ec-btn {
+  box-sizing: border-box;
+}
+
+.ds-connect__row,
+.ds-enquiry-summary__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ds-connect__row {
+  align-items: center;
+}
+
+.ds-connect__row {
+  min-height: 60px;
+  padding: 4px 0;
+}
+
+.ds-connect__heading {
+  margin: 0 0 3px;
+  font: 600 14px/normal var(--f);
+}
+
+.ds-enquiry-summary__kicker {
+  margin: 0;
+  font: 500 11px/normal var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-enquiry-summary__row p:first-child {
+  font: 400 13px/normal var(--f);
+}
+
+.ds-enquiry-summary__row p:last-child {
+  flex: none;
+  width: 180px;
+  max-width: 50%;
+  font: 500 13px/normal var(--f);
+  color: var(--text-primary);
+  text-align: right;
+}
+
+.ds-success {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: var(--surface-cream);
+}
+
+html body .ds-success img {
+  width: 22px;
+  height: 22px;
+  max-width: none;
+}
+
+.ds-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.ds-dialog--contained {
+  position: absolute;
+  min-height: 720px;
+}
+
+.ds-dialog__scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(26 18 9 / 45%);
+}
+
+.ds-dialog__panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  width: min(640px, 100%);
+  max-height: min(860px, calc(100vh - 48px));
+  overflow: hidden;
+  padding: 32px;
+  border-radius: 28px;
+  background: var(--surface-page);
+}
+
+.ds-dialog--contained .ds-dialog__panel {
+  max-height: min(860px, calc(100% - 32px));
+}
+
+.ds-dialog__panel--wide {
+  width: min(800px, 100%);
+}
+
+.ds-dialog__panel--lead {
+  width: min(640px, 100%);
+  gap: 12px;
+  padding: 28px;
+  border-radius: 20px;
+}
+
+.ds-dialog__panel--confirm {
+  position: relative;
+  width: min(580px, 100%);
+  gap: 6px;
+  padding: 28px;
+  border-radius: 20px;
+}
+
+.ds-dialog__panel--confirm .ds-dialog__header {
+  position: absolute;
+  top: 28px;
+  right: 28px;
+  left: 28px;
+  z-index: 1;
+}
+
+.ds-dialog__panel--confirm .ds-dialog__body,
+.ds-dialog__panel--confirm .ds-lead-confirm {
+  gap: 12px;
+}
+
+.ds-dialog__panel--center {
+  align-items: center;
+}
+
+.ds-dialog__panel--center .ds-dialog__body,
+.ds-dialog__panel--center .ds-dialog__title,
+.ds-dialog__panel--center .ds-dialog__lead {
+  width: 100%;
+}
+
+.ds-dialog__panel--confirm .ds-dialog__header {
+  width: auto;
+}
+
+.ds-dialog__panel--center .ds-dialog__title,
+.ds-dialog__panel--center .ds-lead-confirm__thanks {
+  text-align: center;
+}
+
+.ds-dialog__panel--confirm .ds-dialog__title {
+  font: 600 28px/normal var(--f);
+}
+
+.ds-dialog__lead {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.ds-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+}
+
+.ds-dialog__eyebrow {
+  margin: 0;
+  font: 500 12px/normal var(--f);
+  color: var(--editorial-accent);
+}
+
+.ds-dialog__title {
+  margin: 0;
+  flex: none;
+  font: 700 36px/1.15 var(--f);
+}
+
+.ds-dialog__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.ds-dialog__footer {
+  flex: none;
+}
+
+.ds-lead__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ds-lead__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.ds-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ds-guide section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ds-guide section h3,
+.ds-programme-detail__stage-title {
+  margin: 0;
+  font: 700 16px/normal var(--f);
+}
+
+.ds-guide p,
+.ds-guide li {
+  margin: 0;
+  font: 400 14px/normal var(--f);
+  color: var(--text-primary);
+}
+
+.ds-guide ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-guide li::before {
+  content: '• ';
+}
+
+.ds-programme-detail__lede,
+.ds-programme-detail__note {
+  margin: 0;
+  font: 400 16px/normal var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-programme-detail__photo {
+  height: 226px;
+  border-radius: 16px;
+}
+
+.ds-programme-detail__stages {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-programme-detail__day {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+}
+
+.ds-programme-detail__stages li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 16px;
+}
+
+.ds-programme-detail__day-row {
+  display: grid;
+  grid-template-columns: 126px 1fr;
+  gap: 16px;
+}
+
+.ds-programme-detail__stages span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: var(--surface-cream);
+  color: var(--editorial-accent);
+  font: 500 16px/normal var(--f);
+}
+
+.ds-programme-detail__time {
+  margin: 0;
+  font: 500 12px/normal var(--f);
+  color: var(--editorial-accent);
+}
+
+.ds-programme-detail__note {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface-cream);
+}
+
+.ds-overlay-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ds-overlay-nav__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ds-overlay-nav__row p {
+  margin: 0;
+  font: 500 14px/normal var(--f);
+  color: var(--editorial-accent);
+}
+
+.ds-overlay-nav__controls {
+  display: flex;
+  gap: 10px;
+}
+
+.ds-inclusions-host {
+  position: relative;
+}
+
+.ds-inclusions-host--contained {
+  min-height: 720px;
+}
+
+.ds-inclusions-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-inclusions-modal p {
+  margin: 0;
+  font: 400 15px/normal var(--f);
+  color: var(--text-primary);
+}
+
+.ds-experience-hero {
+  width: 100%;
+}
+
+.ds-experience-hero__crumb,
+.ds-experience-hero__intro,
+.ds-experience-hero__mosaic,
+.ds-experience-hero__mobile-photo,
+.ds-experience-hero__mobile-meta {
+  padding-right: var(--layout-gutter-desktop);
+  padding-left: var(--layout-gutter-desktop);
+}
+
+.ds-experience-hero__crumb {
+  margin: 0;
+  padding-top: 24px;
+  font: 400 12px/normal var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-experience-hero__crumb-mobile,
+.ds-experience-hero__mobile-photo,
+.ds-experience-hero__mobile-meta {
+  display: none;
+}
+
+.ds-experience-hero__intro {
+  display: flex;
+  justify-content: space-between;
+  gap: 32px;
+  padding-top: 20px;
+  padding-bottom: 28px;
+}
+
+.ds-experience-hero__title {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0;
+  font: 700 56px/1.1 var(--f);
+}
+
+.ds-experience-hero__title span {
+  font-weight: 400;
+}
+
+.ds-experience-hero__lede {
+  margin: 0 0 8px;
+  font: 400 22px/normal var(--f);
+}
+
+.ds-experience-hero__rating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ds-experience-hero__score,
+.ds-experience-hero__reviews {
+  margin: 0;
+  font: 700 14px/normal var(--f);
+}
+
+.ds-experience-hero__reviews {
+  font-weight: 500;
+  color: var(--editorial-accent);
+  text-decoration: underline;
+}
+
+.ds-experience-hero__lodge-desktop {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ds-experience-hero__price {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 360px;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--surface-cream);
+}
+
+.ds-experience-hero__price-kicker,
+.ds-experience-hero__price-note {
+  margin: 0;
+  font: 400 12px/normal var(--f);
+  color: var(--editorial-accent);
+}
+
+.ds-experience-hero__price-value {
+  margin: 0;
+  font: 700 42px/normal var(--f);
+  white-space: nowrap;
+}
+
+.ds-experience-hero__mosaic {
+  display: flex;
+  gap: 16px;
+  padding-bottom: 32px;
+}
+
+.ds-experience-hero__primary {
+  width: 748px;
+  height: 520px;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+.ds-experience-hero__support {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 436px;
+}
+
+.ds-experience-hero__forest,
+.ds-experience-hero__details > div,
+.ds-experience-hero__reveal {
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+.ds-experience-hero__forest,
+.ds-experience-hero__details > div {
+  height: 254px;
+}
+
+.ds-experience-hero__details {
+  display: flex;
+  gap: 12px;
+}
+
+.ds-experience-hero__reveal {
+  position: relative;
+}
+
+.ds-experience-hero__glass {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 180px;
+  min-height: 58px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 29px;
+  color: #fff;
+}
+
+.ds-experience-hero__glass p {
+  margin: 0;
+  font: 500 12px/normal var(--f);
+}
+
+.ds-experience-faq__title {
+  margin: 0 0 12px;
+  font: 600 48px/normal var(--f);
+}
+
+.ds-experience-terms,
+.ds-before-you-go,
+.ds-programme-access--multiple,
+.ds-programme-overview,
+.ds-lodge-faq,
+.ds-about-team,
+.ds-about-impact {
+  background: var(--surface-cream);
+}
+
+.ds-before-you-go,
+.ds-experience-terms {
+  background: var(--surface-muted);
+}
+
+.ds-learning-outcomes,
+.ds-programme-overview__cards,
+.ds-lodge-accommodation__cards,
+.ds-about-team__grid,
+.ds-about-impact__metrics,
+.ds-before-you-go__desktop,
+.ds-programme-access__durations,
+.ds-territory__corridors,
+.ds-territory__zones,
+.ds-territory__species,
+.ds-lodge-science__metrics,
+.ds-lodge-science__methods,
+.ds-about-principles__cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.ds-learning-outcomes .ds-feature-item {
+  width: min(384px, 100%);
+}
+
+.ds-guide-card,
+.ds-duration-card,
+.ds-departure-card,
+.ds-profile-card,
+.ds-about-impact__metrics article,
+.ds-territory__species article,
+.ds-territory__corridors article {
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: var(--surface-page);
+}
+
+.ds-guide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(384px, 100%);
+  min-height: 260px;
+  padding: 24px;
+}
+
+.ds-guide-card h3,
+.ds-duration-card__price {
+  margin: 0;
+  font: 700 24px/normal var(--f);
+}
+
+.ds-guide-card p,
+.ds-duration-card__note {
+  margin: 0;
+  font: 400 15px/1.45 var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-guide-card .ec-icon-btn {
+  margin-top: auto;
+  margin-left: auto;
+}
+
+.ds-before-you-go__mobile {
+  display: none;
+}
+
+.ds-programme-access__panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 32px 40px;
+  border-radius: 24px;
+  background: var(--surface-page);
+}
+
+.ds-programme-access__panel h2 {
+  margin: 0 0 12px;
+  font: 700 30px/1.2 var(--f);
+}
+
+.ds-programme-access__panel p {
+  margin: 0;
+  font: 400 16px/1.45 var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-duration-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(282px, 100%);
+  min-height: 216px;
+  padding: 24px;
+  border-radius: 28px;
+}
+
+.ds-duration-card__duration {
+  margin: 0;
+  font: 500 14px/normal var(--f);
+  color: var(--editorial-accent);
+}
+
+.ds-duration-card__action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.ds-programme-departures__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+.ds-departure-card {
+  padding: 16px 12px;
+  background: var(--surface-muted);
+}
+
+.ds-lodge-accommodation {
+  background: var(--surface-muted);
+}
+
+.ds-lodge-accommodation .ds-h2,
+.ds-lodge-accommodation .ds-body,
+.ds-lodge-accommodation__note {
+  margin: 0 0 16px;
+}
+
+.ds-lodge-inclusions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.ds-lodge-location__layout {
+  display: flex;
+  gap: 48px;
+}
+
+.ds-lodge-location__map {
+  width: min(668px, 100%);
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface-cream);
+}
+
+.ds-lodge-location__map img {
+  height: 441px;
+}
+
+.ds-lodge-location__maps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 24px;
+  border: 0;
+  background: transparent;
+  color: var(--editorial-accent);
+  font: 500 16px/normal var(--f);
+  cursor: pointer;
+}
+
+.ds-lodge-location__maps-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--action-contextual-solid);
+}
+
+.ds-lodge-location__arrival {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ds-lodge-location__arrival figure {
+  margin: 0;
+}
+
+.ds-lodge-location__arrival img {
+  height: 323px;
+  border-radius: 20px;
+}
+
+.ds-lodge-location__arrival figcaption {
+  margin-top: 14px;
+  font: 400 16px/1.55 var(--f);
+}
+
+.ds-lodge-science {
+  background: var(--surface-inverse);
+  color: var(--surface-cream);
+}
+
+.ds-lodge-science__desktop,
+.ds-lodge-science__stats {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.ds-lodge-science__mobile {
+  display: none;
+}
+
+.ds-article-module__gallery-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font: 400 13px/1.4 var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-lodge-science__note {
+  margin: 24px 0;
+  font: 500 16px/normal var(--f);
+  color: var(--content-emphasis-on-dark);
+}
+
+.ds-about-bcorp {
+  display: flex;
+  align-items: center;
+  gap: 64px;
+  background: var(--surface-inverse);
+  color: var(--surface-cream);
+}
+
+html body .ds-about-bcorp__logo img {
+  display: block;
+  width: 200px;
+  height: 293px;
+  max-width: none;
+  object-fit: contain;
+}
+
+.ds-about-bcorp__eyebrow {
+  margin: 0 0 16px;
+  font: 600 12px/normal var(--f);
+  color: var(--content-emphasis-on-dark);
+}
+
+.ds-about-bcorp h2 {
+  margin: 0 0 16px;
+  font: 700 36px/normal var(--f);
+}
+
+.ds-about-bcorp p {
+  margin: 0 0 16px;
+  font: 400 16px/1.5 var(--f);
+}
+
+.ds-about-bcorp__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--surface-cream);
+  font: 500 14px/normal var(--f);
+  text-decoration: none;
+}
+
+.ds-about-bcorp__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-cream);
+}
+
+.ds-about-impact__metrics article {
+  width: min(282px, 100%);
+  min-height: 236px;
+  padding: 20px 16px;
+}
+
+.ds-about-impact__value {
+  margin: 0;
+  font: 600 52px/normal var(--f);
+  color: var(--editorial-accent);
+}
+
+.ds-about-impact__label {
+  margin: 6px 0 10px;
+  font: 400 15px/normal var(--f);
+  color: var(--editorial-accent);
+}
+
+.ds-about-impact__recognition {
+  margin: 24px 0 0;
+  font: 400 13px/normal var(--f);
+}
+
+.ds-about-principles {
+  display: flex;
+  gap: 32px;
+  background: var(--surface-muted);
+}
+
+.ds-about-principles__intro {
+  width: min(400px, 100%);
+}
+
+.ds-about-principles__intro img {
+  height: 240px;
+  margin-top: 16px;
+  border-radius: 20px;
+}
+
+.ds-about-principles__cards {
+  flex: 1;
+}
+
+.ds-about-principles__cards .ds-interactive-card {
+  width: min(350px, 100%);
+}
+
+.ds-about-team .ds-section__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.ds-about-team .ds-h2 {
+  font-size: 36px;
+}
+
+.ds-about-team .ds-body {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: normal;
+}
+
+.ds-about-team__grid {
+  align-items: stretch;
+}
+
+.ds-profile-card {
+  display: flex;
+  flex-direction: column;
+  width: min(282px, 100%);
+  overflow: hidden;
+  padding: 0;
+}
+
+.ds-profile-card__portrait {
+  width: 100%;
+  height: 226px;
+  background: var(--surface-muted);
+}
+
+.ds-profile-card__details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.ds-profile-card h3 {
+  margin: 0;
+  font: 600 22px/normal var(--f);
+  color: var(--text-primary);
+}
+
+.ds-profile-card__role,
+.ds-profile-card__linkedin {
+  margin: 0;
+  font: 500 13px/normal var(--f);
+  color: var(--editorial-accent);
+}
+
+.ds-profile-card__linkedin {
+  font-size: 14px;
+}
+
+.ds-profile-card__bio {
+  margin: 0;
+  font: 400 14px/normal var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-profile-card__action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: auto;
+}
+
+.ds-territory--corridors,
+.ds-territory--gradient {
+  background: var(--surface-muted);
+}
+
+.ds-territory--biodiversity {
+  background: var(--surface-cream);
+}
+
+.ds-territory__eyebrow {
+  margin: 0 0 12px;
+  font: 500 12px/1.45 var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-territory__schematic {
+  margin-top: 32px;
+  padding: 32px;
+  border-radius: 20px;
+  background: var(--surface-cream);
+}
+
+.ds-territory__schematic h3,
+.ds-territory__corridors h4,
+.ds-territory__zones h3,
+.ds-territory__species h3 {
+  margin: 0 0 8px;
+  font: 600 22px/1.25 var(--f);
+}
+
+.ds-territory__departure {
+  margin: 0 0 16px;
+  font: 500 14px/1.45 var(--f);
+}
+
+.ds-territory__corridors article,
+.ds-territory__species article {
+  width: min(560px, 100%);
+  padding: 20px;
+}
+
+.ds-territory__species article {
+  width: min(389px, 100%);
+}
+
+.ds-territory__note {
+  margin: 16px 0 0;
+  font: 400 12px/1.45 var(--f);
+  color: var(--text-secondary);
+}
+
+html body .ds-territory__profile {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  margin: 24px 0;
+}
+
+.ds-territory__zones article {
+  width: min(384px, 100%);
+}
+
+.ds-preview__dialog-host {
+  position: relative;
+  min-height: 760px;
+  overflow: hidden;
+  background: #f6f5f0;
+}
+
+@media (max-width: 767px) {
+  .ds-experience-nav__bar {
+    padding: 0 var(--layout-gutter-mobile);
+  }
+
+  .ds-experience-nav__desktop {
+    display: none;
+  }
+
+  .ds-experience-nav__disclosure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 50px;
+    border: 0;
+    background: transparent;
+    font: 500 15px/normal var(--f);
+  }
+
+  .ds-experience-nav__chevron {
+    display: inline-flex;
+    transform: rotate(90deg);
+  }
+
+  .ds-experience-nav--expanded .ds-experience-nav__chevron {
+    transform: rotate(-90deg);
+  }
+
+  .ds-experience-nav--expanded .ds-experience-nav__mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px var(--layout-gutter-mobile) 20px;
+  }
+
+  .ds-journey-card-host,
+  .ds-journey-card,
+  .ds-article-card,
+  .ds-media-card,
+  .ds-media-rail--lodge .ds-media-card {
+    width: min(300px, 100%);
+  }
+
+  .ds-journey-card__media,
+  .ds-media-card__media,
+  .ds-media-rail--lodge .ds-media-card__media {
+    height: 200px;
+  }
+
+  .ds-lodge-journey--single,
+  .ds-lodge-journey--text-first {
+    flex-direction: column;
+    width: min(350px, 100%);
+  }
+
+  .ds-lodge-journey--single .ds-lodge-journey__media,
+  .ds-lodge-journey--text-first .ds-lodge-journey__media {
+    width: 100%;
+    height: 200px;
+  }
+
+  .ds-overnight {
+    width: min(310px, 100%);
+    min-height: 96px;
+  }
+
+  .ds-article-hero {
+    height: 480px;
+  }
+
+  .ds-article-hero__copy {
+    right: var(--layout-gutter-mobile);
+    left: var(--layout-gutter-mobile);
+  }
+
+  .ds-article-hero__title {
+    font-size: 32px;
+  }
+
+  .ds-feature-strip {
+    padding: 24px var(--layout-gutter-mobile);
+  }
+
+  .ds-feature-strip__grid {
+    display: none;
+  }
+
+  .ds-feature-strip__rail {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+  }
+
+  .ds-feature-strip__rail .ds-feature-item {
+    width: 128px;
+    flex: none;
+  }
+
+  .ds-feature-strip__progress {
+    display: block;
+    height: 3px;
+    margin-top: 16px;
+    background: var(--border-line);
+  }
+
+  .ds-feature-strip__progress span {
+    display: block;
+    height: 100%;
+    background: var(--editorial-accent);
+  }
+
+  .ds-conversion-banner,
+  .ds-inclusions,
+  .ds-lodge-location__layout,
+  .ds-about-bcorp,
+  .ds-about-principles,
+  .ds-experience-hero__intro,
+  .ds-programme-access__panel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ds-inclusions {
+    display: flex;
+  }
+
+  .ds-experience-hero__crumb,
+  .ds-experience-hero__intro,
+  .ds-experience-hero__mosaic,
+  .ds-experience-hero__mobile-photo,
+  .ds-experience-hero__mobile-meta {
+    padding-right: var(--layout-gutter-mobile);
+    padding-left: var(--layout-gutter-mobile);
+  }
+
+  .ds-experience-hero__crumb-desktop,
+  .ds-experience-hero__mosaic,
+  .ds-experience-hero__price--desktop,
+  .ds-experience-hero__lodge-desktop,
+  .ds-before-you-go__desktop,
+  .ds-lodge-science__desktop {
+    display: none;
+  }
+
+  .ds-experience-hero__crumb-mobile,
+  .ds-experience-hero__mobile-photo,
+  .ds-experience-hero__mobile-meta,
+  .ds-before-you-go__mobile,
+  .ds-lodge-science__mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .ds-experience-hero__mobile-photo {
+    position: relative;
+    height: 263px;
+    overflow: hidden;
+    border-radius: 20px;
+  }
+
+  .ds-experience-hero__title {
+    font-size: 34px;
+  }
+
+  .ds-experience-hero__lede {
+    font-size: 17px;
+  }
+
+  .ds-experience-hero__price {
+    width: 100%;
+  }
+
+  .ds-experience-hero__price-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .ds-experience-faq__title {
+    font-size: 30px;
+  }
+
+  .ds-programme-departures__grid,
+  .ds-lodge-inclusions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ds-dialog {
+    padding: 20px;
+  }
+
+  .ds-dialog__panel,
+  .ds-dialog__panel--lead,
+  .ds-dialog__panel--confirm {
+    padding: 20px;
+    border-radius: 20px;
+  }
+
+  .ds-dialog__panel--confirm {
+    width: min(350px, 100%);
+  }
+
+  .ds-dialog__panel--confirm .ds-dialog__header {
+    top: 20px;
+    right: 20px;
+    left: 20px;
+  }
+
+  .ds-dialog__panel--confirm .ds-dialog__body,
+  .ds-dialog__panel--confirm .ds-lead-confirm {
+    gap: 10px;
+  }
+
+  .ds-dialog__title {
+    font-size: 26px;
+  }
+
+  .ds-dialog__panel--confirm .ds-dialog__title {
+    font-size: 23px;
+  }
+
+  .ds-lead__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ds-programme-detail__day-row {
+    grid-template-columns: 72px 1fr;
+  }
+
+  .ds-programme-detail__photo {
+    height: 154px;
+  }
+
+  .ds-overlay-nav__row p {
+    font-size: 12px;
+  }
+
+  .ds-about-bcorp__logo img,
+  html body .ds-about-bcorp__logo img {
+    width: 125px;
+    height: 183px;
+  }
+
+  .ds-about-impact__value {
+    font-size: 34px;
+  }
+
+  html body .ds-lodge-location__map img,
+  html body .ds-lodge-location__arrival img {
+    height: 263px;
+  }
+
+  .ds-evidence--mobile-wide,
+  .ds-evidence--mobile-compact {
+    width: 100%;
+  }
+
+  .ds-about-team .ds-section__inner {
+    gap: 24px;
+  }
+
+  .ds-about-team .ds-h2 {
+    font-size: 28px;
+  }
+
+  .ds-about-team__grid {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .ds-profile-card {
+    width: 100%;
+  }
+
+  .ds-profile-card__portrait {
+    height: 280px;
+  }
+}

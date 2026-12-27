@@ -6,12 +6,15 @@ import type { ExperienceCardData } from '@/lib/experienceCardData'
 import './ds.css'
 
 export function ExperienceCollection({
+  headline,
   groups,
 }: {
+  headline?: string
   groups: { title: string; lede?: string; href?: string; linkLabel?: string; cards: ExperienceCardData[] }[]
 }) {
   return (
     <section className="ds-collection">
+      {headline ? <h2 className="ds-collection__headline">{headline}</h2> : null}
       {groups.map((group) => (
         <div key={group.title} className="ds-collection__group">
           <div className="ds-collection__heading">

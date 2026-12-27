@@ -3,6 +3,11 @@
   flex-direction: column;
 }
 
+.ec-faq-item {
+  display: flex;
+  flex-direction: column;
+}
+
 .ec-faq-row {
   display: flex;
   flex-direction: column;

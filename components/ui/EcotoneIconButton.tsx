@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 
 import './ecotone-icon-button.css'
 
@@ -54,5 +54,27 @@ export function EcotoneIconButton({
     <button ref={ref} type={type} className={classes} {...rest}>
       <span className="ec-icon-btn__control">{icon ?? children ?? <CloseIcon />}</span>
     </button>
+  )
+}
+
+export function EcotoneIconButtonLink({
+  surface = 'light',
+  icon,
+  className,
+  children,
+  ...rest
+}: {
+  surface?: EcotoneIconButtonSurface
+  icon?: ReactNode
+  className?: string
+} & AnchorHTMLAttributes<HTMLAnchorElement>) {
+  const classes = ['ec-icon-btn', `ec-icon-btn--${surface}`, className]
+    .filter(Boolean)
+    .join(' ')
+
+  return (
+    <a className={classes} {...rest}>
+      <span className="ec-icon-btn__control">{icon ?? children}</span>
+    </a>
   )
 }

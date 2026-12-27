@@ -10,12 +10,12 @@ export const DS_MEDIA = {
   experienceB: '/wonder-beyond-the-wonder/journeys/wildlife-photography-card/desktop.webp',
   experienceC: '/wonder-beyond-the-wonder/journeys/family-quest-beyond-machu-picchu-card/desktop.webp',
   conservation: '/manu-conservation-volunteer/working-with-team/desktop.webp',
-  techA: '/manu-conservation-volunteer/your-people/desktop.webp',
-  techB: '/manu-field-crew-2027/experience-adventure/desktop.webp',
-  techC: '/manu-field-crew-2027/crew-mosaic-main/desktop.webp',
-  articleA: '/wonder-beyond-the-wonder/benefit/desktop.webp',
-  articleB: '/manu-conservation-volunteer/why-learn/desktop.webp',
-  articleC: '/manu-field-crew-2027/result-discover/desktop.webp',
+  techA: '/ds/tech/ecodroneview.jpg',
+  techB: '/ds/tech/forestwhisper.jpg',
+  techC: '/ds/tech/ecospeciesexplorer.jpg',
+  articleA: '/ds/latest/camanti.jpg',
+  articleB: '/ds/latest/forestwhisper.jpg',
+  articleC: '/ds/latest/birds.jpg',
 } as const
 
 export const DS_EXPERIENCE_CARDS: ExperienceCardData[] = [
@@ -77,6 +77,56 @@ export const DS_EXPERIENCE_CARDS: ExperienceCardData[] = [
   },
 ]
 
+export const DS_HOME_NATURE_CARDS: ExperienceCardData[] = [
+  DS_EXPERIENCE_CARDS[0],
+  {
+    ...DS_EXPERIENCE_CARDS[1],
+    title: 'Manu Gradient',
+    description: 'Follow the transition from cloud forest to lowland rainforest.',
+    priceLabel: 'Price on request',
+    priceNote: 'Contact our team',
+    badgeLabel: 'Nature journeys',
+  },
+  {
+    imageUrl: DS_MEDIA.panorama,
+    imageAlt: 'Manu river landscape',
+    routeLabel: 'Manu',
+    programTypeLabel: 'Nature journeys',
+    title: 'Manu Wild Frontier',
+    description: 'Venture deeper into the rainforest.',
+    priceLabel: 'Price on request',
+    href: DS_ROUTES.routes,
+    durationLabel: '6 days · 5 nights',
+    destinationLabel: 'Manu',
+    badgeLabel: 'Nature journeys',
+    priceNote: 'Contact our team',
+  },
+  DS_EXPERIENCE_CARDS[2],
+]
+
+export const DS_HOME_CONSERVATION_CARDS: ExperienceCardData[] = [
+  {
+    ...DS_EXPERIENCE_CARDS[3],
+    description: 'Join a research station and contribute to ongoing conservation projects.',
+    badgeLabel: 'Conservation & field learning',
+    priceNote: '4-week programme',
+  },
+  {
+    imageUrl: '/manu-conservation-volunteer/field-data/desktop.webp',
+    imageAlt: 'Field data collection',
+    routeLabel: 'Manu',
+    programTypeLabel: 'Conservation & field learning',
+    title: 'Conservation Internship',
+    description: 'Develop field research skills through a structured internship.',
+    priceLabel: 'Price on request',
+    href: '/manu-conservation-volunteer',
+    durationLabel: '8–12 weeks',
+    destinationLabel: 'Manu',
+    badgeLabel: 'Conservation & field learning',
+    priceNote: 'Contact our team',
+  },
+]
+
 export const DS_METRICS = [
   { value: '3', label: 'Routes' },
   { value: '~10', label: 'Experiences' },
@@ -129,45 +179,48 @@ export const DS_FEATURED_QUOTES = [
 export const DS_TECH = [
   {
     title: 'EcoDroneView®',
-    description: 'A closer view of canopy and river corridors, included in selected packs.',
+    description:
+      'A journey beyond the trails, soaring above the canopy and exploring remote landscapes inaccessible by foot.',
     imageUrl: DS_MEDIA.techA,
-    imageAlt: 'Aerial view of forest canopy',
+    imageAlt: 'Guest wearing a virtual reality headset in the forest',
   },
   {
     title: 'ForestWhisper®',
-    description: 'Listen more carefully to the forest with guided acoustic interpretation.',
+    description:
+      'Immerse yourself in the rainforest’s enchanting sounds through premium 360° microphones and high-fidelity headphones.',
     imageUrl: DS_MEDIA.techB,
-    imageAlt: 'Forest interior',
+    imageAlt: 'Guest listening with headphones in the forest',
   },
   {
     title: 'EcoSpeciesExplorer®',
-    description: 'Identify species in the field with a companion tool on your device.',
+    description:
+      'This comprehensive platform reveals incredible species found in our conservation destinations. Live on iOS.',
     imageUrl: DS_MEDIA.techC,
-    imageAlt: 'Wildlife observation',
+    imageAlt: 'EcoSpeciesExplorer on a phone',
   },
 ]
 
 export const DS_ARTICLES = [
   {
     meta: 'Conservation · 5 min',
-    title: 'Why we choose Camanti for longer stays',
+    title: 'Why we choose Camanti: the last cloud forest nobody talks about',
     href: DS_ROUTES.journal,
     imageUrl: DS_MEDIA.articleA,
-    imageAlt: 'Camanti forest',
+    imageAlt: 'Guests at a forest waterfall',
   },
   {
-    meta: 'Field notes · 4 min',
-    title: 'How ForestWhisper changes a night walk',
+    meta: 'Technology · 4 min',
+    title: 'How ForestWhisper® changes the way you hear the jungle',
     href: DS_ROUTES.journal,
     imageUrl: DS_MEDIA.articleB,
-    imageAlt: 'Night walk in the forest',
+    imageAlt: 'Guest listening in the forest',
   },
   {
-    meta: 'Journal · 6 min',
-    title: 'A family day between cloud forest and river',
+    meta: 'Birds · 3 min',
+    title: '5 birds you can only see in the Manu Reserve',
     href: DS_ROUTES.journal,
     imageUrl: DS_MEDIA.articleC,
-    imageAlt: 'Family journey',
+    imageAlt: 'Guest photographing the forest at dusk',
   },
 ]
 

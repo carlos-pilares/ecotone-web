@@ -1,8 +1,14 @@
 import './ds.css'
 
-export function HighlightGroup({ items }: { items: string[] }) {
+export function HighlightGroup({
+  items,
+  tone = 'light',
+}: {
+  items: string[]
+  tone?: 'light' | 'dark'
+}) {
   return (
-    <ul className="ds-highlights">
+    <ul className={tone === 'dark' ? 'ds-highlights ds-highlights--dark' : 'ds-highlights'}>
       {items.map((item) => (
         <li key={item}>{item}</li>
       ))}
