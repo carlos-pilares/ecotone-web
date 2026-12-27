@@ -21,33 +21,65 @@
   height: 36px;
   border-radius: 100px;
   overflow: hidden;
-  background: #786a55;
+  background: var(--action-contextual-solid, #786a55);
   color: #fff;
 }
 
 .ec-icon-btn--dark .ec-icon-btn__control {
-  background: #ece5d5;
-  color: #1a1209;
+  background: var(--surface-cream, #ece5d5);
+  color: var(--text-primary, #1a1209);
 }
 
 .ec-icon-btn--accent .ec-icon-btn__control {
-  background: #563b12;
+  background: var(--editorial-accent, #563b12);
   color: #fff;
+}
+
+.ec-icon-btn--clear .ec-icon-btn__control {
+  background: var(--n100, #ede7da);
+  color: var(--text-secondary, #4a3e30);
+}
+
+.ec-icon-btn--clear-dark .ec-icon-btn__control {
+  background: var(--glass-clear-light, #ffffff52);
+  color: #fff;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.ec-icon-btn--on-cream .ec-icon-btn__control {
+  background: var(--surface-page, #fdfcf9);
+  color: var(--text-secondary, #4a3e30);
 }
 
 .ec-icon-btn:hover:not(:disabled) .ec-icon-btn__control,
 .ec-icon-btn:focus-visible:not(:disabled) .ec-icon-btn__control {
-  background: #5c5042;
+  background: var(--action-contextual-solid-hover, #5c5042);
 }
 
 .ec-icon-btn--dark:hover:not(:disabled) .ec-icon-btn__control,
 .ec-icon-btn--dark:focus-visible:not(:disabled) .ec-icon-btn__control {
-  background: #d8cfbf;
+  background: var(--border-line, #d8cfbf);
 }
 
 .ec-icon-btn--accent:hover:not(:disabled) .ec-icon-btn__control,
 .ec-icon-btn--accent:focus-visible:not(:disabled) .ec-icon-btn__control {
   background: #4a3210;
+}
+
+.ec-icon-btn--clear:hover:not(:disabled) .ec-icon-btn__control,
+.ec-icon-btn--clear:focus-visible:not(:disabled) .ec-icon-btn__control {
+  background: var(--border-line, #d8cfbf);
+}
+
+.ec-icon-btn--clear-dark:hover:not(:disabled) .ec-icon-btn__control,
+.ec-icon-btn--clear-dark:focus-visible:not(:disabled) .ec-icon-btn__control {
+  background: rgb(255 255 255 / 44%);
+}
+
+.ec-icon-btn--on-cream:hover:not(:disabled) .ec-icon-btn__control,
+.ec-icon-btn--on-cream:focus-visible:not(:disabled) .ec-icon-btn__control {
+  background: var(--surface-muted, #f7f4ee);
 }
 
 .ec-icon-btn:active:not(:disabled) .ec-icon-btn__control {
@@ -62,9 +94,21 @@
   background: #3d2a0d;
 }
 
+.ec-icon-btn--clear:active:not(:disabled) .ec-icon-btn__control {
+  background: #cfc4b0;
+}
+
+.ec-icon-btn--clear-dark:active:not(:disabled) .ec-icon-btn__control {
+  background: rgb(255 255 255 / 52%);
+}
+
+.ec-icon-btn--on-cream:active:not(:disabled) .ec-icon-btn__control {
+  background: var(--surface-cream, #ece5d5);
+}
+
 .ec-icon-btn:focus-visible {
-  outline: 2px solid #06c;
-  outline-offset: 2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring, #0066cc);
+  outline-offset: var(--focus-offset, 3px);
 }
 
 .ec-icon-btn:disabled {

@@ -2,7 +2,13 @@ import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 
 import './ecotone-icon-button.css'
 
-export type EcotoneIconButtonSurface = 'light' | 'dark' | 'accent'
+export type EcotoneIconButtonSurface =
+  | 'light'
+  | 'dark'
+  | 'accent'
+  | 'clear'
+  | 'clear-dark'
+  | 'on-cream'
 
 type EcotoneIconButtonProps = {
   surface?: EcotoneIconButtonSurface

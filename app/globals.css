@@ -1,3 +1,5 @@
+@import '../components/ds/tokens.css';
+
 /* Shared design tokens + base — home route still injects `ecotone-home-final.html` styles. */
 :root {
   --brown: #906730;

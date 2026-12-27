@@ -1,0 +1,218 @@
+.ds-preview {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  max-width: 100%;
+  overflow: hidden;
+  background: #ece7dc;
+  color: var(--text-primary);
+}
+
+.ds-preview__toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: #1a1209;
+  color: #ece5d5;
+}
+
+.ds-preview__toolbar h1 {
+  margin: 0;
+  font: 600 16px/1.3 var(--f);
+}
+
+.ds-preview__toolbar p {
+  margin: 4px 0 0;
+  font: 400 12px/1.4 var(--f);
+}
+
+.ds-preview__switch {
+  display: flex;
+  gap: 8px;
+}
+
+.ds-preview__switch button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #ece5d5;
+  border-radius: 100px;
+  background: transparent;
+  color: #ece5d5;
+  font: 500 13px/normal var(--f);
+  cursor: pointer;
+}
+
+.ds-preview__switch button[aria-pressed='true'] {
+  background: #ece5d5;
+  color: #1a1209;
+}
+
+.ds-preview__stage-host {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  padding: 16px;
+}
+
+.ds-preview__frame {
+  overflow: hidden;
+  background: var(--surface-page);
+  box-shadow: 0 12px 40px rgb(26 18 9 / 12%);
+}
+
+.ds-preview__iframe {
+  display: block;
+  border: 0;
+  transform-origin: top left;
+  background: var(--surface-page);
+}
+
+html:has(.ds-preview-canvas) {
+  scrollbar-width: none;
+}
+
+html:has(.ds-preview-canvas) body {
+  margin: 0;
+}
+
+html:has(.ds-preview-canvas)::-webkit-scrollbar {
+  display: none;
+}
+
+.ds-preview-canvas {
+  min-height: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  overflow-y: visible;
+  background: var(--surface-page);
+  color: var(--text-primary);
+}
+
+.ds-preview__section {
+  padding: 28px 24px;
+  border-bottom: 1px solid var(--border-line);
+}
+
+.ds-preview__section > h2 {
+  margin: 0 0 8px;
+  font: 700 22px/1.2 var(--f);
+}
+
+.ds-preview__section > p {
+  margin: 0 0 16px;
+  font: 300 14px/1.5 var(--f);
+  color: var(--text-secondary);
+}
+
+.ds-preview__section--bleed {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.ds-preview__section--bleed > h2,
+.ds-preview__section--bleed > p,
+.ds-preview__section--bleed > .ds-preview__label {
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.ds-preview__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.ds-preview__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ds-preview__specimen {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.ds-preview__label {
+  margin: 0;
+  font: 500 12px/1.3 var(--f);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.ds-preview__token {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 140px;
+  font: 400 12px/1.3 var(--f);
+}
+
+.ds-preview__swatch {
+  height: 56px;
+  border-radius: 8px;
+  border: 1px solid var(--border-line);
+}
+
+.ds-preview__modal-open {
+  position: relative;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.ds-preview-canvas .ds-interactive-card-host--contained,
+.ds-preview-canvas .ds-modal--contained,
+.ds-preview-canvas .ds-chrome--contained.ds-chrome--menu-open,
+.ds-preview-canvas .ds-chrome--contained .ds-menu--mobile {
+  min-height: 0;
+}
+
+.ds-preview-canvas .ds-modal--contained {
+  position: relative;
+  inset: auto;
+  padding: 24px 16px;
+}
+
+.ds-preview-canvas .ds-chrome--contained .ds-menu--desktop,
+.ds-preview-canvas .ds-chrome--contained .ds-menu--mobile {
+  position: relative;
+  inset: auto;
+}
+
+.ds-preview-canvas .ds-chrome[data-breakpoint='mobile'].ds-chrome--menu-open .ds-header {
+  display: none;
+}
+
+.ds-preview-canvas .ds-header--on-media {
+  background: #1a1209;
+}
+
+.ds-preview-canvas .ds-preview__section--bleed .ds-preview__specimen,
+.ds-preview-canvas .ds-preview__section--bleed .ds-preview__label {
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.ds-preview-canvas .ds-preview__section--bleed .ds-preview__specimen > :not(.ds-preview__label) {
+  margin-left: -24px;
+  margin-right: -24px;
+}
+
+body:has(.ds-preview) .wa-float,
+body:has(.ds-preview) .consent-banner,
+body:has(.ds-preview-canvas) .wa-float,
+body:has(.ds-preview-canvas) .consent-banner {
+  display: none;
+}

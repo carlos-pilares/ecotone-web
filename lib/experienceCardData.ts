@@ -31,6 +31,11 @@ export type ExperienceCardData = {
   ctaLabel?: string
   /** Route KC slug — used for Routes page tab filtering. */
   routeSlug?: string
+  /** Design System editorial fields. Optional so production listing cards stay unchanged. */
+  durationLabel?: string
+  destinationLabel?: string
+  badgeLabel?: string
+  priceNote?: string
 }
 
 export type ExperienceCardSourceRow = {

@@ -3,41 +3,69 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-height: 48px;
-  padding: 3px;
+  min-height: var(--button-standard-height, 48px);
+  padding: 0 var(--button-padding-standard, 24px);
   border: 0;
-  border-radius: 100px;
+  border-radius: var(--radius-pill, 100px);
   background: transparent;
   cursor: pointer;
-}
-
-.ec-btn--primary {
-  color: #fff;
-}
-
-.ec-btn--primary .ec-btn__surface,
-.ec-btn--primary {
-  background: #0066cc;
-}
-
-.ec-btn--primary {
-  padding: 0 24px;
   font: 500 14px/normal var(--f);
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-.ec-btn--primary:hover:not(:disabled),
-.ec-btn--primary:focus-visible:not(:disabled) {
-  background: #0055a5;
+.ec-btn--primary {
+  background: var(--action-primary, #0066cc);
+  color: var(--action-primary-text, #fff);
+}
+
+.ec-btn--primary:hover:not(:disabled) {
+  background: var(--action-hover, #0055a5);
+}
+
+.ec-btn--primary:active:not(:disabled) {
+  background: var(--action-pressed, #003f80);
+}
+
+.ec-btn--secondary {
+  border: 1.5px solid var(--action-outline, #0066cc);
+  color: var(--action-link-on-cream, #0055a5);
+  background: transparent;
+}
+
+.ec-btn--secondary:hover:not(:disabled) {
+  background: var(--action-subtle-hover, #f7f4ee);
+}
+
+.ec-btn--secondary:active:not(:disabled) {
+  background: var(--action-subtle-pressed, #ece5d5);
+}
+
+.ec-btn--ghost,
+.ec-btn--text {
+  color: var(--action-link-on-cream, #0055a5);
+  background: transparent;
+}
+
+.ec-btn--ghost:hover:not(:disabled),
+.ec-btn--text:hover:not(:disabled) {
+  background: var(--action-subtle-hover, #f7f4ee);
+}
+
+.ec-btn--ghost:active:not(:disabled),
+.ec-btn--text:active:not(:disabled) {
+  background: var(--action-subtle-pressed, #ece5d5);
 }
 
 .ec-btn:focus-visible {
-  outline: 2px solid #0066cc;
-  outline-offset: 3px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring, #0066cc);
+  outline-offset: var(--focus-offset, 3px);
 }
 
 .ec-btn:disabled {
-  background: #ede7da;
-  color: #4a3e30;
+  background: var(--action-disabled-bg, #ede7da);
+  color: var(--action-disabled-text, #4a3e30);
+  border-color: transparent;
   cursor: not-allowed;
 }
 
@@ -46,7 +74,7 @@
 }
 
 .ec-btn--compact {
-  min-height: 44px;
-  padding: 0 18px;
+  min-height: var(--button-compact-height, 44px);
+  padding: 0 var(--button-padding-compact, 18px);
   font-size: 12px;
 }

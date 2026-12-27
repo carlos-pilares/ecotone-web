@@ -3,6 +3,8 @@
 import Link from 'next/link'
 
 import { ExperiencePriceDisplay } from '@/components/experience/ExperiencePriceDisplay'
+import { EcotoneBadge } from '@/components/ds/EcotoneBadge'
+import { IconChevronRightWhite } from '@/components/ds/icons'
 import type { ExperienceCardData } from '@/lib/experienceCardData'
 import {
   formatExperienceCardPriceDisplayWithPromotions,
@@ -18,9 +20,15 @@ import {
 import './experience-card.css'
 import './experience-price-display.css'
 
+export type ExperienceCardLayout = 'listing' | 'editorial' | 'rail'
+export type ExperienceCardSurface = 'light' | 'cream'
+
 export type ExperienceCardProps = {
   card: ExperienceCardData
   variant?: 'standard' | 'compact'
+  /** `listing` is the production default. `editorial` and `rail` follow the Design System. */
+  layout?: ExperienceCardLayout
+  surface?: ExperienceCardSurface
   className?: string
   /** Passed to root element for route tab filtering on `/routes`. */
   dataRoute?: string
@@ -79,6 +87,8 @@ function CardArrow() {
 export function ExperienceCard({
   card,
   variant = 'standard',
+  layout = 'listing',
+  surface = 'light',
   className,
   dataRoute,
   promotions,
@@ -87,10 +97,17 @@ export function ExperienceCard({
   sourceSection,
 }: ExperienceCardProps) {
   const cta = (card.ctaLabel?.trim() || 'View').replace(/\s*→\s*$/, '')
-  const rootClass =
-    'experience-card' +
-    (variant === 'compact' ? ' experience-card--compact' : '') +
-    (className ? ` ${className}` : '')
+  const isEditorial = layout === 'editorial' || layout === 'rail'
+  const rootClass = [
+    'experience-card',
+    variant === 'compact' && !isEditorial ? 'experience-card--compact' : '',
+    isEditorial ? 'experience-card--editorial' : '',
+    layout === 'rail' ? 'experience-card--rail' : '',
+    isEditorial && surface === 'cream' ? 'experience-card--cream' : '',
+    className ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ')
   const isExternal = /^https?:\/\//i.test(card.href)
   const experienceSlug = !isExternal ? parseExperienceSlugFromHref(card.href) : null
 
@@ -105,7 +122,41 @@ export function ExperienceCard({
     })
   }
 
-  const body = (
+  const duration = card.durationLabel
+  const destination = card.destinationLabel ?? card.routeLabel
+  const badge = card.badgeLabel ?? card.programTypeLabel
+  const priceText = card.priceLabel ?? (card.price != null ? `From USD ${card.price}` : 'Price on request')
+
+  const body = isEditorial ? (
+    <>
+      <div className="experience-card__media">
+        <img src={card.imageUrl} alt={card.imageAlt} loading="lazy" width={768} height={480} />
+      </div>
+      <div className="experience-card__content">
+        {badge ? <EcotoneBadge label={badge} tone="plain" /> : null}
+        <h3 className="experience-card__title">{card.title}</h3>
+        {duration || destination ? (
+          <p className="experience-card__meta">
+            {duration ? <span>{duration}</span> : null}
+            {duration && destination ? <span aria-hidden="true">·</span> : null}
+            {destination ? <span>{destination}</span> : null}
+          </p>
+        ) : null}
+        {card.description ? <p className="experience-card__desc">{card.description}</p> : null}
+        <div className="experience-card__foot">
+          <div className="experience-card__price-block">
+            <p className="experience-card__price">{priceText}</p>
+            {card.priceNote ? <p className="experience-card__price-note">{card.priceNote}</p> : null}
+          </div>
+          <span className="experience-card__icon" aria-hidden="true">
+            <span className="experience-card__icon-control">
+              <IconChevronRightWhite />
+            </span>
+          </span>
+        </div>
+      </div>
+    </>
+  ) : (
     <>
       <div className="experience-card__media">
         <img src={card.imageUrl} alt={card.imageAlt} loading="lazy" width={600} height={400} />
