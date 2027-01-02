@@ -16,17 +16,18 @@ import {
   trackExperienceCardClick,
   type ExperienceCardClickSourceSection,
 } from '@/lib/trackExperienceAnalytics'
+import { V2Picture } from '@/lib/v2/picture'
 
 import './experience-card.css'
 import './experience-price-display.css'
 
-export type ExperienceCardLayout = 'listing' | 'editorial' | 'rail'
+export type ExperienceCardLayout = 'listing' | 'standard' | 'editorial' | 'rail'
 export type ExperienceCardSurface = 'light' | 'cream'
 
 export type ExperienceCardProps = {
   card: ExperienceCardData
   variant?: 'standard' | 'compact'
-  /** `listing` is the production default. `editorial` and `rail` follow the Design System. */
+  /** `listing` is the production default. `standard`, `editorial` and `rail` follow the Design System. */
   layout?: ExperienceCardLayout
   surface?: ExperienceCardSurface
   className?: string
@@ -75,6 +76,23 @@ function ExperienceCardPrice({
   return <ExperiencePriceDisplay display={display} showPromoLabel />
 }
 
+function ExperienceCardEditorialPrice({ label, note }: { label: string; note?: string }) {
+  const fromMatch = /^From\s+(.+)$/i.exec(label.trim())
+  return (
+    <div className="experience-card__price-block">
+      {fromMatch ? (
+        <p className="experience-card__price experience-card__price--from">
+          <span className="experience-card__price-from">From</span>
+          <span className="experience-card__price-amount">{fromMatch[1]}</span>
+        </p>
+      ) : (
+        <p className="experience-card__price">{label}</p>
+      )}
+      {note ? <p className="experience-card__price-note">{note}</p> : null}
+    </div>
+  )
+}
+
 function CardArrow() {
   return (
     <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -97,13 +115,16 @@ export function ExperienceCard({
   sourceSection,
 }: ExperienceCardProps) {
   const cta = (card.ctaLabel?.trim() || 'View').replace(/\s*→\s*$/, '')
-  const isEditorial = layout === 'editorial' || layout === 'rail'
+  const isDesignSystem = layout === 'standard' || layout === 'editorial' || layout === 'rail'
+  const showCategory = layout === 'standard' || layout === 'rail'
   const rootClass = [
     'experience-card',
-    variant === 'compact' && !isEditorial ? 'experience-card--compact' : '',
-    isEditorial ? 'experience-card--editorial' : '',
+    variant === 'compact' && !isDesignSystem ? 'experience-card--compact' : '',
+    isDesignSystem ? 'experience-card--ds' : '',
+    layout === 'standard' ? 'experience-card--standard' : '',
+    layout === 'editorial' ? 'experience-card--editorial' : '',
     layout === 'rail' ? 'experience-card--rail' : '',
-    isEditorial && surface === 'cream' ? 'experience-card--cream' : '',
+    isDesignSystem && surface === 'cream' ? 'experience-card--cream' : '',
     className ?? '',
   ]
     .filter(Boolean)
@@ -127,13 +148,28 @@ export function ExperienceCard({
   const badge = card.badgeLabel ?? card.programTypeLabel
   const priceText = card.priceLabel ?? (card.price != null ? `From USD ${card.price}` : 'Price on request')
 
-  const body = isEditorial ? (
+  const body = isDesignSystem ? (
     <>
       <div className="experience-card__media">
-        <img src={card.imageUrl} alt={card.imageAlt} loading="lazy" width={768} height={480} />
+        {card.imageBase ? (
+          <V2Picture
+            base={card.imageBase}
+            alt={card.imageAlt}
+            width={layout === 'editorial' ? 1176 : 768}
+            height={layout === 'editorial' ? 736 : 480}
+          />
+        ) : (
+          <img
+            src={card.imageUrl}
+            alt={card.imageAlt}
+            loading="lazy"
+            width={layout === 'editorial' ? 1176 : 768}
+            height={layout === 'editorial' ? 736 : 480}
+          />
+        )}
       </div>
       <div className="experience-card__content">
-        {badge ? <EcotoneBadge label={badge} tone="plain" /> : null}
+        {showCategory && badge ? <EcotoneBadge label={badge} tone="plain" /> : null}
         <h3 className="experience-card__title">{card.title}</h3>
         {duration || destination ? (
           <p className="experience-card__meta">
@@ -144,10 +180,7 @@ export function ExperienceCard({
         ) : null}
         {card.description ? <p className="experience-card__desc">{card.description}</p> : null}
         <div className="experience-card__foot">
-          <div className="experience-card__price-block">
-            <p className="experience-card__price">{priceText}</p>
-            {card.priceNote ? <p className="experience-card__price-note">{card.priceNote}</p> : null}
-          </div>
+          <ExperienceCardEditorialPrice label={priceText} note={card.priceNote} />
           <span className="experience-card__icon" aria-hidden="true">
             <span className="experience-card__icon-control">
               <IconChevronRightWhite />

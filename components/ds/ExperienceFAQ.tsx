@@ -1,8 +1,9 @@
 import { AccordionGroup } from '@/components/ds/AccordionGroup'
+import type { EcotoneFaqItem } from '@/components/ui/EcotoneFaqList'
 
 import './ds.css'
 
-const ITEMS = [
+const ITEMS: EcotoneFaqItem[] = [
   {
     question: 'Are wildlife sightings guaranteed?',
     answer:
@@ -22,12 +23,12 @@ const ITEMS = [
   },
 ]
 
-export function ExperienceFAQ() {
+export function ExperienceFAQ({ items = ITEMS }: { items?: EcotoneFaqItem[] }) {
   return (
     <section className="ds-section ds-experience-faq">
       <div className="ds-section__inner">
         <h2 className="ds-experience-faq__title">Questions? Answers.</h2>
-        <AccordionGroup items={ITEMS} defaultOpenIndex={0} />
+        <AccordionGroup items={items} defaultOpenIndex={0} />
       </div>
     </section>
   )

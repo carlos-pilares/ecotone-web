@@ -3,7 +3,12 @@ import type { ReactNode } from 'react'
 import './ds.css'
 
 export type GlassTone = 'light' | 'dark'
-export type GlassMaterial = 'translucent' | 'solid' | 'navigation'
+export type GlassMaterial =
+  | 'translucent'
+  | 'solid'
+  | 'navigation'
+  | 'navigation-floating'
+  | 'navigation-expanded'
 
 export function Glass({
   tone = 'light',

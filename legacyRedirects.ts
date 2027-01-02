@@ -104,7 +104,7 @@ export const legacyRedirects: LegacyRedirect[] = [
   { source: '/blog/:slug', destination: '/journal/:slug', permanent: true },
 
   // ── Missing App Router indexes ──────────────────────────────────────
-  { source: '/experiences', destination: '/', permanent: true },
+  // `/experiences` is a public listing page.
   // No `/lodges` index — home is the lodges discovery surface.
   { source: '/lodges', destination: '/', permanent: true },
 

@@ -15,13 +15,21 @@ const ITEMS = [
   { title: 'Filtered drinking water', body: 'Available throughout the day.', icon: '/ds/icons/information.svg' },
 ]
 
-export function LodgeInclusions() {
+export function LodgeInclusions({
+  eyebrow = 'YOUR STAY',
+  headline = 'What’s included',
+  items = ITEMS,
+}: {
+  eyebrow?: string
+  headline?: string
+  items?: { title: string; body: string; icon: string }[]
+}) {
   return (
     <section className="ds-section">
       <div className="ds-section__inner">
-        <SectionOpening eyebrow="YOUR STAY" headline="What’s included" />
+        <SectionOpening eyebrow={eyebrow} headline={headline} />
         <div className="ds-lodge-inclusions">
-          {ITEMS.map((item) => (
+          {items.map((item) => (
             <FeatureItem
               key={item.title}
               layout="list"

@@ -89,7 +89,7 @@ function pagePathFor(
     case 'home':
       return '/'
     case 'experiencesIndex':
-      return '/routes'
+      return '/experiences'
     case 'routes':
     case 'routesPage':
       return '/routes'

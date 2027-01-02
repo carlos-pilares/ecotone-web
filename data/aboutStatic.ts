@@ -114,8 +114,7 @@ export const aboutStatic = {
     /** PLACEHOLDER until official Ecotone B Corp directory URL is configured in Studio. */
     primaryCtaHref: '#bcorp-ecotone-directory-placeholder',
     secondaryCtaLabel: 'Learn more about B Corp',
-    /** PLACEHOLDER until general B Corp explainer URL is configured in Studio. */
-    secondaryCtaHref: '#bcorp-learn-more-placeholder',
+    secondaryCtaHref: 'https://www.bcorporation.net/en-us/find-a-b-corp/company/ecotone-sac/',
   },
   way: {
     sectionId: 'way',

@@ -10,15 +10,40 @@ body:has(.ds-home) {
   position: relative;
 }
 
-.ds-home-hero .ds-chrome {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: 30;
+@media (min-width: 768px) {
+  .ds-home .ds-hero {
+    min-height: 840px;
+  }
+
+  .ds-home .ds-hero__copy {
+    padding-top: 275px;
+  }
+
+  .ds-home .ds-collection {
+    gap: 64px;
+  }
 }
 
-.ds-home-hero .ds-header--on-media {
-  background: transparent;
-  backdrop-filter: none;
+.ds-home picture {
+  display: contents;
+}
+
+@media (max-width: 767px) {
+  .ds-home .ds-split,
+  .ds-home .ds-split--media-start,
+  .ds-home .ds-partners {
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+
+  .ds-home .ds-collection {
+    gap: 56px;
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+
+  .ds-home .ds-latest {
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
 }

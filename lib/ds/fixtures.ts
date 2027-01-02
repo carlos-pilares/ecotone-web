@@ -101,7 +101,11 @@ export const DS_HOME_NATURE_CARDS: ExperienceCardData[] = [
     badgeLabel: 'Nature journeys',
     priceNote: 'Contact our team',
   },
-  DS_EXPERIENCE_CARDS[2],
+  {
+    ...DS_EXPERIENCE_CARDS[2],
+    description: 'Explore the forest together at a family-friendly pace.',
+    priceNote: 'Contact our team',
+  },
 ]
 
 export const DS_HOME_CONSERVATION_CARDS: ExperienceCardData[] = [

@@ -89,7 +89,7 @@ export function ImmersiveVideo({
           <span>{titleContinuation}</span>
         </h1>
         <p className="ds-hero__desc">{description}</p>
-        <HighlightGroup tone="dark" items={['3 Routes', '~10 Experiences', 'Max 8 per group', 'All inclusive']} />
+        <HighlightGroup tone="dark" items={['Small groups · Max 8 people']} />
         <div className="ds-hero__actions">
           <EcotoneButtonLink href={DS_ROUTES.experiences}>Explore experiences</EcotoneButtonLink>
           <a className="ds-hero__travel" href={DS_ROUTES.about}>

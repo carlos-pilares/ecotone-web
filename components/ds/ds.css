@@ -196,6 +196,20 @@ html body .ds-partner-logo__artwork--protegeme img {
   outline-offset: var(--focus-offset);
 }
 
+.ds-text-link--inline {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  white-space: normal;
+  vertical-align: baseline;
+}
+
+.ds-text-link--inline span {
+  white-space: normal;
+}
+
 .ds-rating {
   display: inline-flex;
   gap: 3px;
@@ -224,6 +238,14 @@ html body .ds-partner-logo__artwork--protegeme img {
   margin: 0;
   font: 400 15px/normal var(--f);
   color: var(--text-secondary);
+}
+
+.ds-stat--dark .ds-stat__value {
+  color: var(--content-headline-on-dark);
+}
+
+.ds-stat--dark .ds-stat__label {
+  color: var(--content-body-on-dark);
 }
 
 .ds-review-card {
@@ -317,6 +339,22 @@ html body .ds-partner-logo__artwork--protegeme img {
   object-fit: cover;
 }
 
+.ds-interactive-card__media picture,
+.ds-split__gallery picture,
+section.ds-booking-conversion picture {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+section.ds-booking-conversion source {
+  display: none;
+}
+
+.ds-booking-conversion picture .ds-booking-conversion__media {
+  height: 300px;
+}
+
 .ds-publication-card__body {
   display: flex;
   flex-direction: column;
@@ -389,12 +427,12 @@ html body .ds-partner-logo__artwork--protegeme img {
 
 .ds-interactive-card__title {
   margin: 0;
-  font: 700 24px/1.2 var(--f);
+  font: 700 24px/normal var(--f);
 }
 
 .ds-interactive-card__desc {
   margin: 0 0 4px;
-  font: 400 15px/1.45 var(--f);
+  font: 400 15px/normal var(--f);
   color: var(--text-secondary);
 }
 
@@ -497,7 +535,7 @@ html body .ds-partner-logo__artwork--protegeme img {
   gap: 6px;
 }
 
-.ds-booking-card__terms a {
+.ds-booking-card__terms .ds-text-link--inline {
   color: inherit;
 }
 
@@ -996,6 +1034,17 @@ html body .ds-footer__social img.ds-icon {
   gap: 24px;
 }
 
+@media (min-width: 768px) {
+  .ds-footer__legal,
+  .ds-footer__legal-links {
+    align-items: center;
+  }
+
+  .ds-footer__legal p {
+    margin: 0;
+  }
+}
+
 .ds-opening {
   display: flex;
   flex-direction: column;
@@ -1023,6 +1072,11 @@ html body .ds-footer__social img.ds-icon {
 .ds-opening--centred {
   align-items: center;
   text-align: center;
+}
+
+.ds-opening--centred .ds-opening__copy {
+  width: min(760px, 100%);
+  max-width: 760px;
 }
 
 .ds-opening--split {
@@ -1077,6 +1131,11 @@ html body .ds-footer__social img.ds-icon {
 
 .ds-art-image--4-3 {
   width: min(350px, 100%);
+}
+
+.ds-art-image picture {
+  display: block;
+  width: 100%;
 }
 
 .ds-art-image img {
@@ -1183,7 +1242,13 @@ html body .ds-footer__social img.ds-icon {
 
 .ds-rail--bleed .ds-rail__scroller {
   padding-left: var(--layout-inset);
+  padding-right: var(--spacing-32);
   scroll-padding-left: var(--layout-inset);
+  scroll-padding-right: var(--spacing-32);
+}
+
+.ds-section > .ds-media-rail {
+  margin-inline: calc(-1 * var(--layout-gutter-desktop));
 }
 
 .ds-rail__scroller > * {
@@ -1200,8 +1265,10 @@ html body .ds-footer__social img.ds-icon {
 .ds-rail .ds-interactive-card,
 .ds-rail .ds-interactive-card-host,
 .ds-rail .ds-publication-card,
-.ds-rail .experience-card--rail {
+.ds-rail .experience-card--rail,
+.ds-rail .experience-card--editorial {
   align-self: stretch;
+  height: auto;
   min-height: 100%;
 }
 
@@ -1219,6 +1286,17 @@ html body .ds-footer__social img.ds-icon {
   gap: 10px;
 }
 
+.ds-rail__controls--split {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ds-rail__nav {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
 .ds-rail--bleed .ds-rail__controls {
   padding-right: var(--layout-inset);
   padding-left: var(--layout-inset);
@@ -1233,6 +1311,11 @@ html body .ds-footer__social img.ds-icon {
   width: 100%;
   padding: 64px var(--layout-inset);
   background: var(--surface-page);
+}
+
+.ds-partners .ds-opening {
+  width: min(var(--layout-content), 100%);
+  padding: 0;
 }
 
 .ds-logo-grid {
@@ -1649,7 +1732,7 @@ html body .ds-feature-item__icon--invert img {
   display: grid;
   grid-template-columns: minmax(0, 656px) minmax(0, 480px);
   gap: 64px;
-  align-items: start;
+  align-items: stretch;
   padding-top: 64px;
   padding-bottom: 64px;
   background: var(--surface-cream);
@@ -1667,12 +1750,22 @@ html body .ds-feature-item__icon--invert img {
   color: var(--text-primary);
 }
 
+.ds-booking-conversion__copy > picture,
+.ds-booking-conversion__copy > .ds-booking-conversion__media {
+  margin-top: 8px;
+}
+
 .ds-booking-conversion__media {
   display: block;
   width: 100%;
   height: 300px;
   object-fit: cover;
   border-radius: var(--rl, 20px);
+}
+
+.ds-booking-conversion .ds-booking-card {
+  align-self: stretch;
+  height: auto;
 }
 
 @keyframes ds-scroll {
@@ -1883,14 +1976,17 @@ html body .ds-testimonials__trustpilot img {
 
 .ds-collection__heading {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   padding: 0 var(--layout-inset);
 }
 
 .ds-collection h2.ds-collection__title {
   margin: 0;
-  font: 600 22px/1.2 var(--f);
+  font: 600 34px/1.2 var(--f);
+  color: var(--text-primary);
 }
 
 .ds-collection__lede {
@@ -2080,22 +2176,37 @@ html body .ds-modal__media img.ds-icon {
   }
 
   .ds-rail--bleed .ds-rail__scroller {
-    padding-right: 0;
     scroll-padding-left: var(--layout-gutter-mobile);
+    scroll-padding-right: var(--layout-gutter-mobile);
+  }
+
+  .ds-section > .ds-media-rail {
+    margin-inline: calc(-1 * var(--layout-gutter-mobile));
+  }
+
+  .ds-collection {
+    gap: 20px;
+    padding: 40px 0;
   }
 
   .ds-collection__group {
     gap: 20px;
   }
 
-  .ds-collection {
-    padding: 40px 0;
-  }
-
   .ds-collection__headline,
   .ds-collection__heading {
     padding-left: var(--layout-gutter-mobile);
     padding-right: var(--layout-gutter-mobile);
+  }
+
+  .ds-collection__heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .ds-collection h2.ds-collection__title {
+    font-size: 24px;
   }
 
   .ds-collection__headline {
@@ -2160,15 +2271,22 @@ html body .ds-modal__media img.ds-icon {
   .ds-booking-conversion {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
+    align-items: start;
     padding-top: 48px;
     padding-bottom: 48px;
+  }
+
+  .ds-booking-conversion__copy > picture,
+  .ds-booking-conversion__copy > .ds-booking-conversion__media {
+    margin-top: 0;
   }
 
   .ds-booking-conversion__headline {
     font-size: 30px;
   }
 
-  .ds-booking-conversion__media {
+  .ds-booking-conversion__media,
+  .ds-booking-conversion picture .ds-booking-conversion__media {
     height: 205px;
   }
 
@@ -2211,7 +2329,7 @@ html body .ds-modal__media img.ds-icon {
   }
 
   .ds-testimonials__header {
-    gap: 4px;
+    gap: 24px;
   }
 
   .ds-testimonials__header .ds-rating-group,
@@ -2262,6 +2380,11 @@ html body .ds-modal__media img.ds-icon {
 
   .ds-booking-card {
     width: min(350px, 100%);
+  }
+
+  .ds-booking-conversion .ds-booking-card {
+    width: 100%;
+    max-width: none;
   }
 
   .ds-booking-card__amount {
@@ -2396,8 +2519,33 @@ html body .ds-modal__media img.ds-icon {
 
   .ds-testimonials__header {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .ds-testimonials .ds-opening {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .ds-testimonials__header .ds-rating-group,
+  .ds-testimonials__aggregate {
+    flex: 0 0 auto;
+    align-items: flex-end;
+    text-align: right;
+    /* Opening pad (40) + eyebrow (12 × 1.2) + copy gap (12) → 4.9 aligns with Reviews. */
+    padding-top: calc(40px + 14.4px + 12px);
+  }
+
+  html body .ds-testimonials__trustpilot img {
+    object-position: right center;
+  }
+
+  .ds-testimonials__featured {
+    margin-top: 32px;
+    padding-top: 0;
   }
 
   .ds-footer__legal-links {

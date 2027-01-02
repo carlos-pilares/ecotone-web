@@ -17,6 +17,8 @@ import { optimizeSanityImageDelivery, SANITY_IMG } from '@/lib/sanity'
 export type ExperienceCardData = {
   imageUrl: string
   imageAlt: string
+  /** Optional art-directed folder with desktop/mobile AVIF+WebP derivatives. */
+  imageBase?: string
   routeLabel: string
   programTypeLabel: string
   title: string

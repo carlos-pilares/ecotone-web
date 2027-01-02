@@ -1,16 +1,22 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { LodgePageView } from '@/app/lodges/LodgePageView'
-import { buildAbsoluteSeoMetadata } from '@/lib/buildAbsoluteSeoMetadata'
-import { getActivePromotions } from '@/lib/getPromotions'
-import { getLodgePageCms, getLodgePageSlugsForStaticParams } from '@/lib/lodgePageCms'
+import { EcotoneV2Client } from '@/components/EcotoneV2Client'
+import { IsotipoDefs } from '@/components/IsotipoDefs'
+import { SiteHeader } from '@/components/SiteHeader'
+import { LodgeDetailView } from '@/components/v2/LodgeDetailView'
+import { loadLodgeExperiences } from '@/lib/v2/loadLodgeExperiences'
+import {
+  V2_PUBLIC_LODGE_SLUGS,
+  buildPublicLodgeMetadata,
+  resolvePublicLodge,
+} from '@/lib/v2/publicLodges'
 
-/** ISR: match `app/lodges/soqtapata-lodge/page.tsx`. */
-export const revalidate = 60
+import '@/components/ds/ds.css'
+import '@/app/v2/lodges/[slug]/lodge-v2.css'
 
-export async function generateStaticParams() {
-  return getLodgePageSlugsForStaticParams()
+export function generateStaticParams() {
+  return Object.keys(V2_PUBLIC_LODGE_SLUGS).map((slug) => ({ slug }))
 }
 
 export async function generateMetadata({
@@ -19,24 +25,19 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const resolved = await getLodgePageCms(slug)
-  if (resolved.source !== 'cms' || !resolved.doc?.lodgePageId) {
-    return { title: 'Lodge · Ecotone' }
-  }
-  return buildAbsoluteSeoMetadata({
-    path: `/lodges/${slug}`,
-    title: resolved.seo.title,
-    description: resolved.seo.description,
-    noIndex: resolved.seo.noIndex,
-    ogImageUrl: resolved.seo.ogImageUrl,
-  })
+  return buildPublicLodgeMetadata(slug)
 }
 
 export default async function LodgePageBySlug({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const [resolved, promotions] = await Promise.all([getLodgePageCms(slug), getActivePromotions()])
-  if (resolved.source !== 'cms' || !resolved.doc?.lodgePageId) {
-    notFound()
-  }
-  return <LodgePageView resolved={resolved} promotions={promotions} />
+  const lodge = resolvePublicLodge(slug)
+  if (!lodge) notFound()
+  const experiences = await loadLodgeExperiences(lodge.lodgeRef)
+  return (
+    <EcotoneV2Client solidMainNav>
+      <IsotipoDefs />
+      <SiteHeader />
+      <LodgeDetailView lodge={lodge} experiences={experiences} />
+    </EcotoneV2Client>
+  )
 }

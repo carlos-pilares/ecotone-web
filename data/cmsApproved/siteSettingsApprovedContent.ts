@@ -30,11 +30,11 @@ export const SITE_DEFAULT_SEO = {
  * `header.headerLogoDark` = brown #906730 lockup for light/solid bar (separate file in seed).
  */
 export const HEADER_MAIN_NAV: SiteSettingsApprovedLink[] = [
-  { _key: 'hnav0', label: 'Experiences', href: '/#experiences', openInNewTab: false },
-  { _key: 'hnav1', label: 'Routes', href: '/#routes', openInNewTab: false },
+  { _key: 'hnav0', label: 'Experiences', href: '/experiences', openInNewTab: false },
+  { _key: 'hnav1', label: 'Routes', href: '/routes', openInNewTab: false },
   { _key: 'hnav2', label: 'Lodges', href: '/', openInNewTab: false },
   { _key: 'hnav3', label: 'Journal', href: '/journal', openInNewTab: false },
-  { _key: 'hnav4', label: 'About', href: '/#about', openInNewTab: false },
+  { _key: 'hnav4', label: 'About', href: '/about', openInNewTab: false },
 ]
 
 /** Seed payloads for `siteSettings.header` mega menu + sticky Book (smartLink objects). */
@@ -146,7 +146,7 @@ export const HEADER = {
 } as const
 
 export const FOOTER_EXPLORE_LINKS: SiteSettingsApprovedLink[] = [
-  { _key: 'fexp0', label: 'Experiences', href: '/#experiences', openInNewTab: false },
+  { _key: 'fexp0', label: 'Experiences', href: '/experiences', openInNewTab: false },
   { _key: 'fexp1', label: 'Routes', href: '/routes', openInNewTab: false },
   { _key: 'fexp2', label: 'Lodges', href: '/', openInNewTab: false },
   { _key: 'fexp3', label: 'Programs', href: '/crees-manu', openInNewTab: false },

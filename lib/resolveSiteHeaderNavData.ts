@@ -683,7 +683,7 @@ function emptyNav(): LegacyNavBundle {
       smartLink: HEADER_NAV_EXPERIENCES_SEE_ALL_BLOCK.smartLink,
     }),
     'All experiences',
-    '/#experiences',
+    '/experiences',
   )
   const fbLodges = resolveSeeAllToCta(
     effectiveSeeAllBlock(undefined, undefined, {
@@ -958,7 +958,10 @@ export function resolveSiteHeaderNavData(
         label: HEADER_NAV_EXPERIENCES_SEE_ALL_BLOCK.label,
         smartLink: HEADER_NAV_EXPERIENCES_SEE_ALL_BLOCK.smartLink,
       })
-  base.experiences.seeAll = resolveSeeAllToCta(expSeeBlock, 'All experiences', '/#experiences')
+  base.experiences.seeAll = resolveSeeAllToCta(expSeeBlock, 'All experiences', '/experiences')
+  if (base.experiences.seeAll?.href === '/#experiences' || base.experiences.seeAll?.href === '#experiences') {
+    base.experiences.seeAll = { ...base.experiences.seeAll, href: '/experiences' }
+  }
 
   const tailorCtaLabel = tailorGroup?.ctaLabel?.trim() || 'Enquire'
   const tailorResolved = resolveSmartLinkOrLegacy(

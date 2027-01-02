@@ -155,10 +155,17 @@ export function splitFooterColumnLinks(links: FooterShellLink[]): {
   return { primary: links.slice(0, 5), secondary: links.slice(5, 10) }
 }
 
+function normalizePromotedHref(href: string): string {
+  if (href === '/#experiences' || href === '#experiences') return '/experiences'
+  if (href === '/#about' || href === '#about') return '/about'
+  if (href === '/#routes' || href === '#routes') return '/routes'
+  return href
+}
+
 function mapApprovedLinks(fallback: SiteSettingsApprovedLink[]): FooterShellLink[] {
   return fallback.map((x) => ({
     label: x.label,
-    href: x.href,
+    href: normalizePromotedHref(x.href),
     openInNewTab: x.openInNewTab,
     rel: x.openInNewTab ? 'noopener noreferrer' : '',
   }))
@@ -209,7 +216,7 @@ function resolveFooterLinkItem(item: FooterLinkItemRow): FooterShellLink | null 
 
   return {
     label: resolved?.label?.trim() || label,
-    href,
+    href: href ? normalizePromotedHref(href) : href,
     openInNewTab,
     rel,
   }

@@ -1,7 +1,7 @@
 /** Existing production routes used by Design System navigation fixtures. */
 export const DS_ROUTES = {
   home: '/',
-  experiences: '/#experiences',
+  experiences: '/experiences',
   routes: '/routes',
   about: '/about',
   journal: '/journal',
@@ -16,9 +16,13 @@ export const DS_ROUTES = {
   },
   experiencesDetail: {
     soqtapata: '/experiences/soqtapata-pristine-immersion-3d-2n',
+    soqtapata4d3n: '/experiences/soqtapata-pristine-immersion-4d-3n',
     manuGradient: '/experiences/manu-gradient-expedition-4d-3n',
+    andeanCloudForest: '/experiences/andean-cloud-forest-3d-2n',
     family: '/experiences/family-discovery-quest-5d-4n',
     conservationSeason: '/crees-manu',
+    conservationVolunteer: '/experiences/conservation-volunteer',
+    conservationInternship: '/experiences/conservation-internship',
   },
 } as const
 

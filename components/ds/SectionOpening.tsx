@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import './ds.css'
 
 export type SectionOpeningLayout = 'stack' | 'centred' | 'split'
@@ -12,7 +14,7 @@ export function SectionOpening({
   surface = 'light',
 }: {
   eyebrow?: string
-  headline: string
+  headline: ReactNode
   lede?: string
   accentLead?: string
   layout?: SectionOpeningLayout

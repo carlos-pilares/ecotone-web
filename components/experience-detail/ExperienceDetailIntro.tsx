@@ -100,7 +100,7 @@ export function ExperienceDetailIntro({
           <span className="detailHero-breadcrumb-sep" aria-hidden="true">
             ›
           </span>
-          <Link href="/#experiences">Experiences</Link>
+          <Link href="/experiences">Experiences</Link>
           <span className="detailHero-breadcrumb-sep" aria-hidden="true">
             ›
           </span>

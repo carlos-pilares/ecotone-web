@@ -24,7 +24,7 @@ export function FeatureStrip({
   surface = 'cream',
 }: {
   items: FeatureStripItem[]
-  surface?: 'cream' | 'light'
+  surface?: 'cream' | 'light' | 'muted'
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const [progress, setProgress] = useState(0.4)
@@ -47,7 +47,10 @@ export function FeatureStrip({
 
   return (
     <section className={`ds-feature-strip ds-feature-strip--${surface}`}>
-      <div className="ds-feature-strip__grid">
+      <div
+        className="ds-feature-strip__grid"
+        style={{ ['--ds-feature-strip-columns' as string]: items.length }}
+      >
         {items.map((item) => (
           <FeatureItem
             key={item.title}
@@ -96,7 +99,7 @@ export const LODGE_FEATURE_STRIP: FeatureStripItem[] = [
     body: 'HERPIRO certified',
     icon: (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src="/ds/icons/b-corp.svg" alt="" width={28} height={40} />
+      <img src="/ds/icons/b-corp-dark.svg" alt="" width={27} height={40} />
     ),
   },
 ]

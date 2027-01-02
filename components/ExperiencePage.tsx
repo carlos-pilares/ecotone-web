@@ -331,7 +331,7 @@ export function ExperiencePage({ experience, reviewsFiltered, featuredQuoteItems
               <div className="exp-breadcrumb">
                 <Link href="/">Home</Link>
                 <span style={{ opacity: 0.4 }}>›</span>
-                <Link href="/#experiences">Experiences</Link>
+                <Link href="/experiences">Experiences</Link>
                 <span style={{ opacity: 0.4 }}>›</span>
                 <span style={{ opacity: 0.4 }}>{rLabel}</span>
                 <span style={{ opacity: 0.4 }}>›</span>

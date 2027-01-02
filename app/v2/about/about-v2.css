@@ -1,0 +1,137 @@
+body:has(.ds-about) {
+  margin: 0;
+}
+
+.ds-about {
+  background: var(--surface-page);
+}
+
+.ds-page-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-height: 737px;
+  padding: 96px var(--layout-inset) 120px;
+  overflow: hidden;
+  color: var(--surface-cream);
+  background: #000;
+}
+
+.ds-page-hero__media,
+.ds-page-hero__scrim {
+  position: absolute;
+  inset: 0;
+}
+
+.ds-page-hero picture {
+  position: absolute;
+  inset: 0;
+}
+
+.ds-page-hero__media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center;
+}
+
+.ds-about picture {
+  display: contents;
+}
+
+.ds-about .ds-page-hero picture {
+  display: block;
+}
+
+.ds-profile-card__portrait picture,
+.ds-profile-card__portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ds-page-hero__scrim {
+  background: linear-gradient(180deg, rgb(0 0 0 / 10%) 0%, rgb(0 0 0 / 25%) 50%, rgb(0 0 0 / 70%) 100%);
+}
+
+.ds-page-hero__copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(1200px, 100%);
+}
+
+.ds-page-hero__eyebrow {
+  margin: 0;
+  font: 600 14px/1.5 var(--f);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ds-page-hero__title {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font: 700 72px/1.02 var(--f);
+  letter-spacing: -0.04em;
+}
+
+.ds-page-hero__body {
+  margin: 0;
+  max-width: 544px;
+  font: 400 18px/1.55 var(--f);
+}
+
+.ds-page-hero__actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding-top: 8px;
+}
+
+@media (max-width: 767px) {
+  .ds-page-hero {
+    min-height: 693px;
+    padding: 44px var(--layout-gutter-mobile) 54px;
+  }
+
+  .ds-page-hero__media {
+    object-position: center;
+  }
+
+  .ds-page-hero__eyebrow {
+    font-size: 13px;
+  }
+
+  .ds-page-hero__title {
+    font-size: 40px;
+  }
+
+  .ds-page-hero__body {
+    max-width: none;
+    font-size: 17px;
+  }
+
+  .ds-page-hero__actions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .ds-about .ds-split,
+  .ds-about .ds-split--media-start,
+  .ds-about .ds-about-principles,
+  .ds-about .ds-about-team,
+  .ds-about .ds-about-impact,
+  .ds-about .ds-partners {
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+}

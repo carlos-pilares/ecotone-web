@@ -117,7 +117,12 @@ function resolveTabSeeAll(tab: HeaderNavTabRow): SiteHeaderNavCta | null {
   if (!label) return null
   const r = resolveSmartLinkStrict(smart)
   if (!r) return null
-  return { ...ctaFromResolved(r), label }
+  const cta = { ...ctaFromResolved(r), label }
+  const dropdownType = tab.dropdownType?.trim().toLowerCase()
+  if (dropdownType === 'experiences' && (cta.href === '/#experiences' || cta.href === '#experiences')) {
+    return { ...cta, href: '/experiences' }
+  }
+  return cta
 }
 
 

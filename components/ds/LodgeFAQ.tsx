@@ -1,9 +1,10 @@
+import { AccordionGroup } from '@/components/ds/AccordionGroup'
 import { SectionOpening } from '@/components/ds/SectionOpening'
-import { EcotoneFaqList } from '@/components/ui/EcotoneFaqList'
+import type { EcotoneFaqItem } from '@/components/ui/EcotoneFaqList'
 
 import './ds.css'
 
-const ITEMS = [
+const ITEMS: EcotoneFaqItem[] = [
   {
     question: 'Is there electricity and hot water?',
     answer:
@@ -31,16 +32,22 @@ const ITEMS = [
   },
 ]
 
-export function LodgeFAQ() {
+export function LodgeFAQ({
+  eyebrow = 'COMMON QUESTIONS',
+  headline = 'About Soqtapata Lodge',
+  lede = 'Everything you need to know before arriving.',
+  items = ITEMS,
+}: {
+  eyebrow?: string
+  headline?: string
+  lede?: string
+  items?: EcotoneFaqItem[]
+}) {
   return (
     <section className="ds-section ds-lodge-faq">
       <div className="ds-section__inner">
-        <SectionOpening
-          eyebrow="COMMON QUESTIONS"
-          headline="About Soqtapata Lodge"
-          lede="Everything you need to know before arriving."
-        />
-        <EcotoneFaqList items={ITEMS} />
+        <SectionOpening surface="cream" eyebrow={eyebrow} headline={headline} lede={lede} />
+        <AccordionGroup items={items} defaultOpenIndex={0} />
       </div>
     </section>
   )

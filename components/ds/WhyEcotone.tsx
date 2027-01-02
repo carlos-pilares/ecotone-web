@@ -1,4 +1,4 @@
-import { EditorialSplit } from '@/components/ds/EditorialSplit'
+import { EditorialSplit, type EditorialSplitImage } from '@/components/ds/EditorialSplit'
 import { FeatureItem } from '@/components/ds/FeatureItem'
 import { DS_ROUTES } from '@/lib/ds/routes'
 
@@ -32,7 +32,22 @@ const FEATURES = [
   },
 ] as const
 
-export function WhyEcotone() {
+const DEFAULT_GALLERY = {
+  primary: { src: '/ds/why/primary.jpg', alt: 'Guests swimming in a clear forest river' },
+  support: [
+    { src: '/ds/why/support-01.jpg', alt: 'Guests at a forest waterfall' },
+    { src: '/ds/why/support-02.jpg', alt: 'Guest photographing the forest at dusk' },
+  ] as [EditorialSplitImage, EditorialSplitImage],
+}
+
+export function WhyEcotone({
+  gallery = DEFAULT_GALLERY,
+}: {
+  gallery?: {
+    primary: EditorialSplitImage
+    support: [EditorialSplitImage, EditorialSplitImage]
+  }
+} = {}) {
   return (
     <EditorialSplit
       content="gallery"
@@ -42,13 +57,7 @@ export function WhyEcotone() {
       accentLead="Travel deeper."
       headline="Protect what matters."
       body="Every booking directly funds conservation in the Manu Biosphere Reserve and Camanti cloud forest."
-      gallery={{
-        primary: { src: '/ds/why/primary.jpg', alt: 'Guests swimming in a clear forest river' },
-        support: [
-          { src: '/ds/why/support-01.jpg', alt: 'Guests at a forest waterfall' },
-          { src: '/ds/why/support-02.jpg', alt: 'Guest photographing the forest at dusk' },
-        ],
-      }}
+      gallery={gallery}
       features={FEATURES.map((feature) => (
         <FeatureItem
           key={feature.title}

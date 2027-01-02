@@ -1,11 +1,13 @@
-import { MediaRail } from '@/components/ds/MediaRail'
+'use client'
+
+import { IconPlus } from '@/components/ds/icons'
+import { MediaRail, type MediaRailItem } from '@/components/ds/MediaRail'
 import { SectionOpening } from '@/components/ds/SectionOpening'
-import { EcotoneTextLink } from '@/components/ds/EcotoneTextLink'
-import { DS_ROUTES } from '@/lib/ds/routes'
+import { EcotoneIconButton } from '@/components/ui/EcotoneIconButton'
 
 import './ds.css'
 
-const FACILITIES = [
+const FACILITIES: MediaRailItem[] = [
   {
     title: 'Main terrace & dining.',
     body: 'Shared meals and time together at the lodge.',
@@ -44,22 +46,42 @@ const FACILITIES = [
   },
 ]
 
-export function LodgeFacilities() {
+export function LodgeFacilities({
+  eyebrow = 'FACILITIES',
+  headline = 'Common areas & amenities',
+  lede = 'The lodge was designed to blur the boundary between indoors and the forest. Most guests spend their evenings on the main terrace — the forest sounds do the rest.',
+  items = FACILITIES,
+  onOpenGallery,
+}: {
+  eyebrow?: string
+  headline?: string
+  lede?: string
+  items?: MediaRailItem[]
+  onOpenGallery?: (imageBase?: string) => void
+}) {
   return (
     <section className="ds-section ds-lodge-facilities">
       <div className="ds-section__inner">
-        <SectionOpening
-          eyebrow="FACILITIES"
-          headline="Common areas & amenities"
-          lede="The lodge was designed to blur the boundary between indoors and the forest. Most guests spend their evenings on the main terrace — the forest sounds do the rest."
-        />
+        <SectionOpening eyebrow={eyebrow} headline={headline} lede={lede} />
       </div>
-      <MediaRail items={FACILITIES} label="Lodge facilities" size="lodge" />
-      <div className="ds-section__inner">
-        <EcotoneTextLink href={DS_ROUTES.lodges.soqtapata} intent="contextual">
-          View all photos
-        </EcotoneTextLink>
-      </div>
+      <MediaRail
+        items={items}
+        label="Lodge facilities"
+        size="lodge"
+        onItemClick={onOpenGallery ? (item) => onOpenGallery(item.imageBase) : undefined}
+        footerStart={
+          <div className="ds-lodge-facilities__gallery">
+            <p>View all photos</p>
+            <EcotoneIconButton
+              surface="light"
+              aria-label="View all photos"
+              aria-haspopup="dialog"
+              onClick={() => onOpenGallery?.()}
+              icon={<IconPlus tone="light" size={24} />}
+            />
+          </div>
+        }
+      />
     </section>
   )
 }

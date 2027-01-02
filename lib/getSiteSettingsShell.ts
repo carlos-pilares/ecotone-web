@@ -75,12 +75,23 @@ function toFooterImageUrl(source: unknown): string | null {
   return cdnImageUrl(source as SanityImageSource, 96, '') || null
 }
 
+function normalizePromotedHref(href: string): string {
+  if (href === '/#experiences' || href === '#experiences') return '/experiences'
+  if (href === '/#about' || href === '#about') return '/about'
+  if (href === '/#routes' || href === '#routes') return '/routes'
+  return href
+}
+
 function mapLinkList(
   raw: Array<{ label?: string; href?: string; openInNewTab?: boolean }> | null | undefined,
   fallbacks: SiteSettingsApprovedLink[],
 ): ShellNavLink[] {
   if (!raw?.length) {
-    return fallbacks.map((x) => ({ label: x.label, href: x.href, openInNewTab: x.openInNewTab }))
+    return fallbacks.map((x) => ({
+      label: x.label,
+      href: normalizePromotedHref(x.href),
+      openInNewTab: x.openInNewTab,
+    }))
   }
   const out: ShellNavLink[] = []
   for (const item of raw) {
@@ -89,12 +100,16 @@ function mapLinkList(
     if (!label || !href) continue
     out.push({
       label,
-      href,
+      href: normalizePromotedHref(href),
       openInNewTab: Boolean(item.openInNewTab),
     })
   }
   if (!out.length) {
-    return fallbacks.map((x) => ({ label: x.label, href: x.href, openInNewTab: x.openInNewTab }))
+    return fallbacks.map((x) => ({
+      label: x.label,
+      href: normalizePromotedHref(x.href),
+      openInNewTab: x.openInNewTab,
+    }))
   }
   return out
 }

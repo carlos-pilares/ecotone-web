@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { AboutBCorp } from '@/components/ds/AboutBCorp'
 import { AboutImpact } from '@/components/ds/AboutImpact'
@@ -49,6 +49,7 @@ import { ProgrammeDetail } from '@/components/ds/ProgrammeDetail'
 import { ProgrammeOverview } from '@/components/ds/ProgrammeOverview'
 import { ResearchEvidenceCard } from '@/components/ds/ResearchEvidenceCard'
 import { ResearchProjects } from '@/components/ds/ResearchProjects'
+import { SegmentedControl } from '@/components/ds/SegmentedControl'
 import { SegmentOption } from '@/components/ds/SegmentOption'
 import { SuccessIndicator } from '@/components/ds/SuccessIndicator'
 import { TravellerGuide } from '@/components/ds/TravellerGuide'
@@ -91,6 +92,8 @@ import {
   DS_ARTICLES,
   DS_EXPERIENCE_CARDS,
   DS_FEATURED_QUOTES,
+  DS_HOME_CONSERVATION_CARDS,
+  DS_HOME_NATURE_CARDS,
   DS_MEDIA,
   DS_METRICS,
   DS_PARTNERS,
@@ -114,6 +117,10 @@ const TOKENS = [
   ['action/hover', 'var(--action-hover)'],
   ['editorial/accent', 'var(--editorial-accent)'],
   ['glass/dark', 'var(--glass-dark)'],
+  ['glass/nav-light-floating', 'var(--glass-nav-light-floating)'],
+  ['glass/nav-dark-floating', 'var(--glass-nav-dark-floating)'],
+  ['glass/nav-light-expanded', 'var(--glass-nav-light-expanded)'],
+  ['glass/nav-dark-expanded', 'var(--glass-nav-dark-expanded)'],
 ]
 
 const HIGHLIGHTS = ['3 Routes', '~10 Experiences', 'Max 8 per group', 'All inclusive']
@@ -164,6 +171,155 @@ function SegmentPreview() {
         <SegmentOption key={label} label={label} selected={selected === label} onClick={() => setSelected(label)} />
       ))}
     </div>
+  )
+}
+
+function SegmentedControlPreview() {
+  const [selected, setSelected] = useState('all')
+  return (
+    <SegmentedControl
+      label="Experience category"
+      value={selected}
+      onChange={setSelected}
+      options={[
+        { value: 'all', label: 'All experiences', compactLabel: 'All' },
+        { value: 'journeys', label: 'Journeys' },
+        { value: 'learning', label: 'Experiential Learning' },
+      ]}
+    />
+  )
+}
+
+const LODGE_NAV_SECTIONS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'rooms', label: 'Rooms' },
+  { id: 'facilities', label: 'Facilities' },
+  { id: 'research', label: 'Research' },
+  { id: 'experiences', label: 'Experiences' },
+  { id: 'reviews', label: 'Reviews' },
+  { id: 'faq', label: 'FAQ' },
+] as const
+
+const EXPERIENCE_DETAIL_NAV_SECTIONS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'itinerary', label: 'Itinerary' },
+  { id: 'stay', label: 'Your stay' },
+  { id: 'wildlife', label: 'Wildlife' },
+  { id: 'inclusions', label: 'Inclusions' },
+  { id: 'when', label: 'When to go' },
+  { id: 'reviews', label: 'Reviews' },
+  { id: 'faq', label: 'FAQ' },
+] as const
+
+function NavStage({
+  label,
+  background = 'page',
+  photo,
+  expanded,
+  mobile,
+  children,
+}: {
+  label: string
+  background?: 'page' | 'cream' | 'dark' | 'photo'
+  photo?: string
+  expanded?: boolean
+  mobile?: boolean
+  children: ReactNode
+}) {
+  return (
+    <Specimen label={label}>
+      <div
+        className={[
+          'ds-preview__nav-stage',
+          background === 'cream' ? 'ds-preview__nav-stage--cream' : '',
+          background === 'dark' ? 'ds-preview__nav-stage--dark' : '',
+          background === 'photo' ? 'ds-preview__nav-stage--photo' : '',
+          expanded ? 'ds-preview__nav-stage--expanded' : '',
+          mobile ? 'ds-preview__nav-stage--mobile' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        style={photo ? { backgroundImage: `url(${photo})` } : undefined}
+      >
+        {children}
+      </div>
+    </Specimen>
+  )
+}
+
+function AdaptiveNavPreview() {
+  const [activeId, setActiveId] = useState('facilities')
+
+  useEffect(() => {
+    const update = () => {
+      if (
+        document.documentElement.classList.contains('ds-experience-nav-lock') ||
+        document.querySelector('.ds-preview__nav-scroll .ds-experience-nav--expanded')
+      ) {
+        return
+      }
+      const bar = document.querySelector<HTMLElement>('.ds-preview__nav-scroll .ds-experience-nav__bar')
+      const marker = (bar?.getBoundingClientRect().bottom ?? 96) + 12
+      let current = 'overview'
+      for (const section of LODGE_NAV_SECTIONS) {
+        const node = document.getElementById(`adaptive-${section.id}`)
+        if (node && node.getBoundingClientRect().top <= marker) current = section.id
+      }
+      setActiveId(current)
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true, capture: true })
+    return () => window.removeEventListener('scroll', update, { capture: true })
+  }, [])
+
+  return (
+    <Specimen label="ExperienceNav / Interactive adaptive">
+      <div className="ds-preview__nav-scroll">
+        <ExperienceNav
+          material="glass"
+          floating
+          contained
+          tone="adaptive"
+          title="Soqtapata Lodge"
+          activeId={activeId}
+          sections={LODGE_NAV_SECTIONS}
+          label="Lodge sections"
+        />
+        <div id="adaptive-overview" className="ds-preview__nav-band ds-preview__nav-band--cream" data-nav-surface="light">
+          <h3>Overview</h3>
+          <p>Cream surface. Light Glass.</p>
+        </div>
+        <div id="adaptive-rooms" className="ds-preview__nav-band" data-nav-surface="light">
+          <h3>Rooms</h3>
+          <p>Light page surface.</p>
+        </div>
+        <div
+          id="adaptive-facilities"
+          className="ds-preview__nav-band ds-preview__nav-band--photo"
+          data-nav-surface="light"
+          style={{ backgroundImage: `url(${DS_MEDIA.panorama})` }}
+        >
+          <h3>Facilities</h3>
+          <p>Photographic content on a light semantic surface.</p>
+        </div>
+        <div id="adaptive-research" className="ds-preview__nav-band ds-preview__nav-band--dark" data-nav-surface="dark">
+          <h3>Research</h3>
+          <p>Dark surface. Dark Glass. Active section stays independent of tone.</p>
+        </div>
+        <div id="adaptive-experiences" className="ds-preview__nav-band" data-nav-surface="light">
+          <h3>Experiences</h3>
+          <p>Return to a light surface.</p>
+        </div>
+        <div id="adaptive-reviews" className="ds-preview__nav-band ds-preview__nav-band--dark" data-nav-surface="dark">
+          <h3>Reviews</h3>
+          <p>Dark reviews surface.</p>
+        </div>
+        <div id="adaptive-faq" className="ds-preview__nav-band ds-preview__nav-band--cream" data-nav-surface="light">
+          <h3>FAQ</h3>
+          <p>Cream FAQ surface.</p>
+        </div>
+      </div>
+    </Specimen>
   )
 }
 
@@ -311,6 +467,14 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
                 Learn more
               </EcotoneTextLink>
             </div>
+          </Specimen>
+          <Specimen label="Inline">
+            <p className="ds-body">
+              By booking, you agree to our{' '}
+              <EcotoneTextLink href={DS_ROUTES.terms} intent="contextual" surface="light" inline>
+                Terms & Conditions.
+              </EcotoneTextLink>
+            </p>
           </Specimen>
         </div>
       </section>
@@ -466,8 +630,14 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
 
       <section className="ds-preview__section" id="experience-card">
         <h2>ExperienceCard</h2>
-        <p>Editorial and rail follow the Design System. The production listing variant stays on current listing pages.</p>
+        <p>Standard is the catalogue card with a category label. Editorial is the larger homepage rail card without a category label. Rail is the legacy compact layout. The production listing variant stays on current listing pages.</p>
         <div className="ds-preview__row">
+          <Specimen label="Standard / Default">
+            <ExperienceCard card={DS_EXPERIENCE_CARDS[1]} layout="standard" />
+          </Specimen>
+          <Specimen label="Standard / Cream">
+            <ExperienceCard card={DS_EXPERIENCE_CARDS[1]} layout="standard" surface="cream" />
+          </Specimen>
           <Specimen label="Editorial / Default">
             <ExperienceCard card={DS_EXPERIENCE_CARDS[1]} layout="editorial" />
           </Specimen>
@@ -722,14 +892,14 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
             {
               title: 'Nature journeys',
               href: DS_ROUTES.experiences,
-              linkLabel: 'Explore nature journeys',
-              cards: DS_EXPERIENCE_CARDS.slice(0, 4),
+              linkLabel: 'View all nature journeys',
+              cards: DS_HOME_NATURE_CARDS,
             },
             {
               title: 'Conservation & field learning',
               href: DS_ROUTES.experiencesDetail.conservationSeason,
-              linkLabel: 'Explore conservation',
-              cards: DS_EXPERIENCE_CARDS.slice(3),
+              linkLabel: 'View all programmes',
+              cards: DS_HOME_CONSERVATION_CARDS,
             },
           ]}
         />
@@ -777,6 +947,34 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
                 <p className="ds-body">Navigation</p>
               </Glass>
             </Specimen>
+            <Specimen label="Glass / Light / NavigationFloating">
+              <div className="ds-preview__surface" style={{ background: `center / cover url(${DS_MEDIA.panorama})`, padding: 24 }}>
+                <Glass tone="light" material="navigation-floating">
+                  <p className="ds-body" style={{ padding: 16 }}>Navigation floating</p>
+                </Glass>
+              </div>
+            </Specimen>
+            <Specimen label="Glass / Dark / NavigationFloating">
+              <div className="ds-preview__surface ds-preview__surface--inverse" style={{ padding: 24 }}>
+                <Glass tone="dark" material="navigation-floating">
+                  <p style={{ color: '#ece5d5', margin: 0, padding: 16 }}>Navigation floating</p>
+                </Glass>
+              </div>
+            </Specimen>
+            <Specimen label="Glass / Light / NavigationExpanded">
+              <div className="ds-preview__surface" style={{ background: `center / cover url(${DS_MEDIA.editorial})`, padding: 24 }}>
+                <Glass tone="light" material="navigation-expanded">
+                  <p className="ds-body" style={{ padding: 16 }}>Navigation expanded</p>
+                </Glass>
+              </div>
+            </Specimen>
+            <Specimen label="Glass / Dark / NavigationExpanded">
+              <div className="ds-preview__surface ds-preview__surface--inverse" style={{ padding: 24 }}>
+                <Glass tone="dark" material="navigation-expanded">
+                  <p style={{ color: '#ece5d5', margin: 0, padding: 16 }}>Navigation expanded</p>
+                </Glass>
+              </div>
+            </Specimen>
           </div>
           <Specimen label="ExperienceNav / Regular">
             <ExperienceNav />
@@ -787,8 +985,152 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
           <Specimen label="ExperienceNav / Mobile expanded">
             <ExperienceNav defaultExpanded />
           </Specimen>
+          <NavStage label="ExperienceNav / Lodge desktop / Light" background="photo" photo={DS_MEDIA.panorama}>
+            <ExperienceNav
+              material="glass"
+              tone="light"
+              title="Soqtapata Lodge"
+              activeId="facilities"
+              sections={LODGE_NAV_SECTIONS}
+              label="Lodge sections"
+            />
+          </NavStage>
+          <NavStage label="ExperienceNav / Lodge desktop / Dark" background="dark">
+            <ExperienceNav
+              material="glass"
+              tone="dark"
+              title="Soqtapata Lodge"
+              activeId="research"
+              sections={LODGE_NAV_SECTIONS}
+              label="Lodge sections"
+            />
+          </NavStage>
+          <NavStage label="ExperienceNav / Lodge mobile / Light collapsed" background="photo" photo={DS_MEDIA.editorial} mobile>
+            <ExperienceNav
+              material="glass"
+              tone="light"
+              title="Soqtapata Lodge"
+              activeId="facilities"
+              sections={LODGE_NAV_SECTIONS}
+              label="Lodge sections"
+            />
+          </NavStage>
+          <NavStage label="ExperienceNav / Lodge mobile / Light expanded" background="photo" photo={DS_MEDIA.editorial} expanded mobile>
+            <ExperienceNav
+              material="glass"
+              tone="light"
+              title="Soqtapata Lodge"
+              activeId="facilities"
+              sections={LODGE_NAV_SECTIONS}
+              defaultExpanded
+              contained
+              label="Lodge sections"
+            />
+          </NavStage>
+          <NavStage label="ExperienceNav / Lodge mobile / Dark collapsed" background="dark" mobile>
+            <ExperienceNav
+              material="glass"
+              tone="dark"
+              title="Soqtapata Lodge"
+              activeId="research"
+              sections={LODGE_NAV_SECTIONS}
+              label="Lodge sections"
+            />
+          </NavStage>
+          <NavStage label="ExperienceNav / Lodge mobile / Dark expanded" background="dark" expanded mobile>
+            <ExperienceNav
+              material="glass"
+              tone="dark"
+              title="Soqtapata Lodge"
+              activeId="research"
+              sections={LODGE_NAV_SECTIONS}
+              defaultExpanded
+              contained
+              label="Lodge sections"
+            />
+          </NavStage>
+          <NavStage label="ExperienceNav / Experience desktop / Light" background="cream">
+            <ExperienceNav
+              material="glass"
+              tone="light"
+              title="Soqtapata Pristine Immersion"
+              duration="3 days · 2 nights"
+              durationCompact="3D/2N"
+              activeId="itinerary"
+              sections={EXPERIENCE_DETAIL_NAV_SECTIONS}
+              label="Experience sections"
+            />
+          </NavStage>
+          <NavStage label="ExperienceNav / Experience desktop / Dark" background="dark">
+            <ExperienceNav
+              material="glass"
+              tone="dark"
+              title="Soqtapata Pristine Immersion"
+              duration="3 days · 2 nights"
+              durationCompact="3D/2N"
+              activeId="itinerary"
+              sections={EXPERIENCE_DETAIL_NAV_SECTIONS}
+              label="Experience sections"
+            />
+          </NavStage>
+          <NavStage label="ExperienceNav / Experience mobile / Light collapsed" background="photo" photo={DS_MEDIA.why} mobile>
+            <ExperienceNav
+              material="glass"
+              tone="light"
+              title="Soqtapata Pristine Immersion"
+              duration="3 days · 2 nights"
+              durationCompact="3D/2N"
+              activeId="itinerary"
+              sections={EXPERIENCE_DETAIL_NAV_SECTIONS}
+              label="Experience sections"
+            />
+          </NavStage>
+          <NavStage label="ExperienceNav / Experience mobile / Light expanded" background="photo" photo={DS_MEDIA.why} expanded mobile>
+            <ExperienceNav
+              material="glass"
+              tone="light"
+              title="Soqtapata Pristine Immersion"
+              duration="3 days · 2 nights"
+              durationCompact="3D/2N"
+              activeId="itinerary"
+              sections={EXPERIENCE_DETAIL_NAV_SECTIONS}
+              defaultExpanded
+              contained
+              label="Experience sections"
+            />
+          </NavStage>
+          <NavStage label="ExperienceNav / Experience mobile / Dark collapsed" background="dark" mobile>
+            <ExperienceNav
+              material="glass"
+              tone="dark"
+              title="Soqtapata Pristine Immersion"
+              duration="3 days · 2 nights"
+              durationCompact="3D/2N"
+              activeId="itinerary"
+              sections={EXPERIENCE_DETAIL_NAV_SECTIONS}
+              label="Experience sections"
+            />
+          </NavStage>
+          <NavStage label="ExperienceNav / Experience mobile / Dark expanded" background="dark" expanded mobile>
+            <ExperienceNav
+              material="glass"
+              tone="dark"
+              title="Soqtapata Pristine Immersion"
+              duration="3 days · 2 nights"
+              durationCompact="3D/2N"
+              activeId="itinerary"
+              sections={EXPERIENCE_DETAIL_NAV_SECTIONS}
+              defaultExpanded
+              contained
+              label="Experience sections"
+            />
+          </NavStage>
+          <AdaptiveNavPreview />
           <Specimen label="SegmentOption">
             <SegmentPreview />
+          </Specimen>
+          <Specimen label="SegmentedControl">
+            <SegmentedControlPreview />
           </Specimen>
           <Specimen label="AccordionGroup">
             <AccordionGroup
@@ -1008,7 +1350,7 @@ export function DesignSystemPreview({ viewport }: { viewport: 'desktop' | 'mobil
         <LodgeFacilities />
         <LodgeFAQ />
         <LodgeInclusions />
-        <LodgeLocation />
+        <LodgeLocation mapsHref="https://maps.app.goo.gl/hm8f3Njrq74612ZM6" />
         <LodgeScience />
         <AboutBCorp />
         <AboutImpact />

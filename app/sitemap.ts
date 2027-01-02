@@ -1,10 +1,10 @@
 import type { MetadataRoute } from 'next'
 import { groq } from 'next-sanity'
 
-import { getLodgePageSlugsForStaticParams } from '@/lib/lodgePageCms'
 import { experienceLandingSlugsQuery } from '@/lib/queries'
 import { clientServer } from '@/lib/sanity'
 import { absoluteUrl } from '@/lib/siteUrl'
+import { V2_PUBLIC_LODGE_PATHS } from '@/lib/v2/publicLodges'
 
 /** Published journal posts that are not marked noIndex, with reliable timestamps. */
 const journalSitemapQuery = groq`
@@ -40,10 +40,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const buildDate = new Date()
 
   // Static marketing / legal pages that have real App Router pages (no redirect-only indexes).
-  // `/experiences` and `/lodges` permanently redirect to `/` — omitted on purpose.
+  // `/lodges` permanently redirects to `/` — omitted on purpose.
   // `/blog` permanently redirects to `/journal` — omit `/blog`.
+  // `/v2` preview routes stay non-indexable and are omitted.
   const staticPaths = [
     '/',
+    '/experiences',
     '/routes',
     '/about',
     '/journal',
@@ -59,16 +61,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const entries: MetadataRoute.Sitemap = staticPaths.map((path) => entry(path, buildDate))
 
+  for (const path of V2_PUBLIC_LODGE_PATHS) {
+    entries.push(entry(path, buildDate))
+  }
+
   if (!hasSanityConfig()) {
-    entries.push(entry('/lodges/soqtapata-lodge', buildDate))
     return entries
   }
 
-  const [experienceSlugs, lodgeRows, journalRows] = await Promise.all([
+  const [experienceSlugs, journalRows] = await Promise.all([
     clientServer
       .fetch<(string | null)[] | null>(experienceLandingSlugsQuery)
       .catch(() => null),
-    getLodgePageSlugsForStaticParams().catch(() => [] as { slug: string }[]),
     clientServer
       .fetch<Array<{ slug: string | null; lastModified?: string | null }> | null>(journalSitemapQuery)
       .catch(() => null),
@@ -87,12 +91,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const s = typeof slug === 'string' ? slug.trim() : ''
     if (!s) continue
     pushPath(`/experiences/${s}`, buildDate)
-  }
-
-  for (const row of lodgeRows ?? []) {
-    const s = typeof row?.slug === 'string' ? row.slug.trim() : ''
-    if (!s) continue
-    pushPath(`/lodges/${s}`, buildDate)
   }
 
   for (const row of journalRows ?? []) {

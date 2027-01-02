@@ -12,6 +12,7 @@ type Shared = {
   intent?: EcotoneTextLinkIntent
   surface?: EcotoneTextLinkSurface
   showIcon?: boolean
+  inline?: boolean
   className?: string
   children: ReactNode
 }
@@ -29,8 +30,19 @@ function Chevron({ intent, surface }: { intent: EcotoneTextLinkIntent; surface: 
   return intent === 'commercial' ? <IconChevronRightBlue /> : <IconChevronRight />
 }
 
-function classes(intent: EcotoneTextLinkIntent, surface: EcotoneTextLinkSurface, className?: string) {
-  return ['ds-text-link', `ds-text-link--${intent}`, `ds-text-link--${surface}`, className]
+function classes(
+  intent: EcotoneTextLinkIntent,
+  surface: EcotoneTextLinkSurface,
+  inline: boolean,
+  className?: string,
+) {
+  return [
+    'ds-text-link',
+    `ds-text-link--${intent}`,
+    `ds-text-link--${surface}`,
+    inline ? 'ds-text-link--inline' : '',
+    className,
+  ]
     .filter(Boolean)
     .join(' ')
 }
@@ -40,15 +52,16 @@ export function EcotoneTextLink({
   intent = 'commercial',
   surface = 'light',
   showIcon = true,
+  inline = false,
   className,
   children,
   ...rest
 }: Shared & { href: string } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'className' | 'children'>) {
-  const classNameValue = classes(intent, surface, className)
+  const classNameValue = classes(intent, surface, inline, className)
   const content = (
     <>
       <span>{children}</span>
-      {showIcon ? <Chevron intent={intent} surface={surface} /> : null}
+      {!inline && showIcon ? <Chevron intent={intent} surface={surface} /> : null}
     </>
   )
   if (/^https?:\/\//i.test(href)) {
@@ -69,15 +82,16 @@ export function EcotoneTextLinkButton({
   intent = 'commercial',
   surface = 'light',
   showIcon = true,
+  inline = false,
   className,
   children,
   type = 'button',
   ...rest
 }: Shared & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type={type} className={classes(intent, surface, className)} {...rest}>
+    <button type={type} className={classes(intent, surface, inline, className)} {...rest}>
       <span>{children}</span>
-      {showIcon ? <Chevron intent={intent} surface={surface} /> : null}
+      {!inline && showIcon ? <Chevron intent={intent} surface={surface} /> : null}
     </button>
   )
 }
@@ -86,13 +100,14 @@ export function EcotoneTextLinkDecorative({
   intent = 'contextual',
   surface = 'light',
   showIcon = true,
+  inline = false,
   className,
   children,
 }: Shared) {
   return (
-    <span className={classes(intent, surface, className)} aria-hidden="true">
+    <span className={classes(intent, surface, inline, className)} aria-hidden="true">
       <span>{children}</span>
-      {showIcon ? <Chevron intent={intent} surface={surface} /> : null}
+      {!inline && showIcon ? <Chevron intent={intent} surface={surface} /> : null}
     </span>
   )
 }

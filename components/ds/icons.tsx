@@ -52,6 +52,10 @@ export function IconExternal(props: IconProps) {
   return <DsImg src="/ds/icons/external-white.svg" size={24} {...props} />
 }
 
+export function IconExternalDark(props: IconProps) {
+  return <DsImg src="/ds/icons/external-dark.svg" size={24} {...props} />
+}
+
 export function IconChevronRightBlue(props: IconProps) {
   return <DsImg src="/ds/icons/chevron-right-blue.svg" size={16} {...props} />
 }

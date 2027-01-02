@@ -4,9 +4,10 @@ import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 
 import { EcotoneModal } from '@/components/ds/EcotoneModal'
-import { IconChevronRightWhite, IconPlus } from '@/components/ds/icons'
+import { IconChevronRightWhite, IconExternalDark, IconPlus } from '@/components/ds/icons'
 import { EcotoneIconButton } from '@/components/ui/EcotoneIconButton'
 import { DS_ROUTES } from '@/lib/ds/routes'
+import { V2Picture } from '@/lib/v2/picture'
 
 import './ds.css'
 
@@ -20,6 +21,7 @@ export function InteractiveCard({
   eyebrow,
   imageUrl,
   imageAlt,
+  imageBase,
   href,
   layout = 'photo',
   action = 'none',
@@ -39,6 +41,7 @@ export function InteractiveCard({
   eyebrow?: string
   imageUrl?: string
   imageAlt?: string
+  imageBase?: string
   href?: string
   layout?: InteractiveCardLayout
   action?: InteractiveCardAction
@@ -67,10 +70,14 @@ export function InteractiveCard({
 
   const body = (
     <>
-      {layout === 'photo' && imageUrl ? (
+      {layout === 'photo' && (imageUrl || imageBase) ? (
         <div className="ds-interactive-card__media">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={imageUrl} alt={imageAlt ?? ''} loading="lazy" width={768} height={480} />
+          {imageBase ? (
+            <V2Picture base={imageBase} alt={imageAlt ?? ''} width={768} height={480} />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={imageUrl} alt={imageAlt ?? ''} loading="lazy" width={768} height={480} />
+          )}
         </div>
       ) : null}
       <div className="ds-interactive-card__body">
@@ -92,7 +99,7 @@ export function InteractiveCard({
         {action === 'navigate' || action === 'external' ? (
           <span className={`ec-icon-btn ec-icon-btn--${iconSurface} ds-interactive-card__action`} aria-hidden="true">
             <span className="ec-icon-btn__control">
-              <IconChevronRightWhite />
+              {action === 'external' && surface === 'dark' ? <IconExternalDark /> : <IconChevronRightWhite />}
             </span>
           </span>
         ) : null}

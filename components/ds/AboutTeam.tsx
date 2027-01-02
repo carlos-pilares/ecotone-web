@@ -1,5 +1,6 @@
 import { IconExternal } from '@/components/ds/icons'
 import { EcotoneIconButtonLink } from '@/components/ui/EcotoneIconButton'
+import { V2Picture } from '@/lib/v2/picture'
 
 import './ds.css'
 
@@ -9,28 +10,36 @@ const PEOPLE = [
     role: 'Founder & CEO',
     biography: 'Leads Ecotone with a conservation-led vision for travel in Cusco.',
     linkedinUrl: 'https://www.linkedin.com/in/josepilares/',
+    imageAlt: 'José Pilares in the forest',
   },
   {
     name: 'Carlos Pilares',
     role: 'Co-Founder, Product & Experience',
     biography: 'Shapes journeys connecting nature, science, local knowledge and travel.',
     linkedinUrl: 'https://www.linkedin.com/in/carlospilares',
+    imageAlt: 'Carlos Pilares',
   },
   {
     name: 'Quinn Meyer',
     role: 'Crees Founder',
     biography: 'Anthropologist with long experience in Manu and sustainable forest management.',
     linkedinUrl: 'https://www.linkedin.com/in/quinnmeyer/',
+    imageAlt: 'Quinn Meyer',
   },
   {
     name: 'Igor Dueñas',
     role: 'Co-Founder, Business Development',
     biography: 'Builds sustainable enterprises and connects conservation with business growth.',
     linkedinUrl: 'https://www.linkedin.com/in/igorduenassolis/',
+    imageAlt: 'Igor Dueñas',
   },
 ]
 
-export function AboutTeam() {
+export function AboutTeam({
+  portraits,
+}: {
+  portraits?: Partial<Record<(typeof PEOPLE)[number]['name'], string>>
+} = {}) {
   return (
     <section className="ds-section ds-about-team">
       <div className="ds-section__inner">
@@ -43,7 +52,11 @@ export function AboutTeam() {
         <div className="ds-about-team__grid">
           {PEOPLE.map((person) => (
             <article key={person.name} className="ds-profile-card">
-              <div className="ds-profile-card__portrait" aria-hidden="true" />
+              <div className="ds-profile-card__portrait">
+                {portraits?.[person.name] ? (
+                  <V2Picture base={portraits[person.name]!} alt={person.imageAlt} />
+                ) : null}
+              </div>
               <div className="ds-profile-card__details">
                 <h3>{person.name}</h3>
                 <p className="ds-profile-card__role">{person.role}</p>

@@ -156,7 +156,7 @@ export function ArticleModule({
   if (kind === 'related-experience') {
     return (
       <div className="ds-article-module">
-        <ExperienceCard card={DS_EXPERIENCE_CARDS[3]} layout="editorial" />
+        <ExperienceCard card={DS_EXPERIENCE_CARDS[3]} layout="standard" />
       </div>
     )
   }

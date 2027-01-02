@@ -8,6 +8,7 @@ export type TechnologyCard = {
   description: string
   imageUrl: string
   imageAlt: string
+  imageBase?: string
 }
 
 export function TechnologyCollection({ cards }: { cards: TechnologyCard[] }) {
@@ -27,6 +28,7 @@ export function TechnologyCollection({ cards }: { cards: TechnologyCard[] }) {
             description={card.description}
             imageUrl={card.imageUrl}
             imageAlt={card.imageAlt}
+            imageBase={card.imageBase}
           />
         ))}
       </div>

@@ -2,24 +2,24 @@ import './ds.css'
 
 const METRICS = [
   {
-    value: '10,000+',
-    label: 'PROTECTED HECTARES',
-    body: 'We work only with partners that are protecting and researching nature and creating a positive impact in the communities.',
+    value: '9,618 ha',
+    label: 'SOQTAPATA RESERVE',
+    body: 'Wake to the sounds of the cloud forest, share meals at the lodge and explore the trails with people who know this landscape intimately. Soqtapata is the only accommodation within the 9,618-hectare reserve, beside the CIDS research station.',
   },
   {
-    value: '1,200+',
-    label: 'SPECIES RECORDED',
-    body: 'Birds, mammals, reptiles, amphibians, and insects documented through field research and monitoring.',
+    value: '3,065 ha',
+    label: 'MANU BIO-LODGE',
+    body: 'Manu Bio-Lodge lies within 3,065 hectares of protected tropical forest in the Kosñipata Valley. Managed by Conservación Amazónica (ACCA), the lodge brings together nature travel, biodiversity research and sustainable agriculture. Every stay supports the conservation of forests at the foothills of the Eastern Andes.',
   },
   {
-    value: '4.9',
-    label: 'GUEST RATING',
-    body: 'Consistently rated by travellers for meaningful, well-designed nature experiences.',
+    value: '643 ha',
+    label: 'MANU LEARNING CENTRE',
+    body: 'The Manu Learning Centre is a biological research station and eco-lodge nestled within the Mascoitania Reserve, a 643-hectare private conservation area. As a hub for forest regeneration and biodiversity monitoring, the lodge offers a rare opportunity to live alongside researchers and conservationists. Your stay directly supports the long-term scientific and conservation projects of the Crees Foundation.',
   },
   {
-    value: '100%',
-    label: 'CONSERVATION-LED',
-    body: 'Every Ecotone journey is built around active conservation partners, local teams, and protected landscapes.',
+    value: '580 ha',
+    label: 'WAYQECHA RESERVE',
+    body: 'Wayqecha is a cloud forest research hub protecting 580 hectares of montane forest where the Andes descend towards the Amazon basin. Managed by Conservación Amazónica (ACCA), the lodge serves as a vital buffer for Manu National Park. Every stay supports scientific research and the protection of endemic species within this remarkable biodiversity corridor.',
   },
 ]
 
@@ -42,7 +42,6 @@ export function AboutImpact() {
             </article>
           ))}
         </div>
-        <p className="ds-about-impact__recognition">Recognised by · ATTA · PromPeru · ACCA · MINCETUR</p>
       </div>
     </section>
   )
